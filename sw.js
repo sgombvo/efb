@@ -1,4 +1,4 @@
-const CACHE='flightdeck-ipad-v6-aircraft-profiles';
+const CACHE='flightdeck-ipad-v8-alsim0426';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install', event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
