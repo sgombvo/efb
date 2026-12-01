@@ -1,4 +1,4 @@
-const CACHE='flightdeck-ipad-v9-smart-import';
+const CACHE='flightdeck-ipad-v10-nicolgayflight';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install', event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
