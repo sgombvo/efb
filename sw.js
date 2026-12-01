@@ -1,16 +1,21 @@
-const CACHE='flightdeck-ipad-v10-nicolgayflight';
+const CACHE='flightdeck-ipad-v11-updatefix';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
-self.addEventListener('install', event=>{
- event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
+self.addEventListener('install',event=>{
+ event.waitUntil((async()=>{const cache=await caches.open(CACHE);try{await cache.addAll(CORE.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})));}catch(e){await caches.delete(CACHE);throw e;}await self.skipWaiting();})());
 });
 self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('flightdeck-ipad-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+ event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('flightdeck-ipad-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());
 });
 self.addEventListener('fetch',event=>{
- const url=new URL(event.request.url);
- if(url.origin!==self.location.origin || event.request.method!=='GET')return;
- event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request).then(response=>{
-  if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
-  return response;
- })).catch(()=>event.request.mode==='navigate'?caches.match('./index.html'):Response.error()));
+ const req=event.request;const url=new URL(req.url);
+ if(url.origin!==self.location.origin||req.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  if(req.mode==='navigate'){
+   try{const response=await fetch(req,{cache:'no-store'});if(response.ok)return response;}catch(e){}
+   return (await cache.match(new URL('./index.html',self.registration.scope)))||Response.error();
+  }
+  const hit=await cache.match(req);if(hit)return hit;
+  return fetch(req);
+ })());
 });

@@ -389,17 +389,33 @@ persistCheck();renderChecklist();
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const set=(msg,color)=>{if(el){el.textContent=msg;el.style.color=color||'#b9ddf3'}};
+  const VERSION='v11';
+  const CACHE='flightdeck-ipad-v11-updatefix';
+  const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
-  navigator.serviceWorker.register('./sw.js').then(async reg=>{
-    await navigator.serviceWorker.ready;
+  let reg;
+  async function check(){
     try {
-      const cache=await caches.open('flightdeck-ipad-v10-nicolgayflight');
-      const files=['./index.html','./pdf.min.js','./pdf.worker.min.js'];
-      const all=await Promise.all(files.map(f=>cache.match(f)));
-      if(all.every(Boolean)&&window.pdfjsLib){set('● PRONTO OFFLINE','#65d6a0')}
-      else{set('⚠ Installazione incompleta','#ffbf70')}
-    }catch(e){set('⚠ Verifica cache non riuscita','#ffbf70')}
-  }).catch(err=>{set('⚠ App non installata','#ffbf70');console.error(err)});
+      if(!reg)return;
+      if(reg.installing || reg.waiting){set('Aggiornamento in corso…','#b9ddf3');return;}
+      if(!(await caches.keys()).includes(CACHE)){set('⚠ Cache non pronta · tocca per riprovare','#ffbf70');return;}
+      const cache=await caches.open(CACHE);
+      const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
+      const hits=await Promise.all(files.map(f=>cache.match(new URL(f,reg.scope).href)));
+      const missing=files.filter((f,i)=>!hits[i]);
+      if(missing.length){set('⚠ Mancano: '+missing.join(', '),'#ffbf70');return;}
+      if(!window.pdfjsLib){set('⚠ PDF.js non caricato · tocca per aggiornare','#ffbf70');return;}
+      if(!navigator.serviceWorker.controller){set('Offline pronto · tocca per aggiornare','#b9ddf3');return;}
+      set('● PRONTO OFFLINE','#65d6a0');
+    }catch(e){set('⚠ Verifica cache non riuscita','#ffbf70');}
+  }
+  function watch(worker){if(worker)worker.addEventListener('statechange',()=>{check();if(worker.state==='redundant' && navigator.onLine) set('⚠ Aggiornamento non riuscito · verifica i file','#ffbf70');});}
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{check();});
+  async function update(){if(reg && navigator.onLine){try{await reg.update();}catch(e){console.warn(e);}}await check();}
+  if(el){el.style.cursor='pointer';el.title='Controlla aggiornamenti e ricarica';el.addEventListener('click',async()=>{if(!navigator.onLine){await check();return;}if(!confirm('Ricaricare l’app? Termina prima eventuali modifiche non salvate.'))return;await update();const u=new URL('./',location.href);u.searchParams.set('refresh',Date.now());location.replace(u.href);});}
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(async r=>{reg=r;reg.addEventListener('updatefound',()=>watch(reg.installing));watch(reg.installing);await update();}).catch(err=>{set('⚠ App non installata','#ffbf70');console.error(err)});
+  window.addEventListener('online',update);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)update();});
+  setInterval(check,3000);
 })();
 </script></body></html>
