@@ -1,4 +1,4 @@
-const CACHE='flightdeck-ipad-v12-smart-import';
+const CACHE='flightdeck-ipad-v13-smart-import';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);try{await cache.addAll(CORE.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})));}catch(e){await caches.delete(CACHE);throw e;}await self.skipWaiting();})());

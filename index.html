@@ -217,28 +217,33 @@ function chartTextLines(items,height){
 function chartHeaderLinesFromAll(lines,height){return lines.filter(l=>l.y>=height*.54&&l.y<=height*1.04).map(l=>l.text)}
 function isRunwayDesignator(t){const m=String(t).match(/^(\d{1,2})([LRC])$/i);return !!m&&+m[1]>=1&&+m[1]<=36}
 function normRunway(r){const m=String(r||'').toUpperCase().match(/(\d{1,2})([LCR]?)/);return m?m[1].padStart(2,'0')+m[2]:''}
+function safeTextLines(lines){return (Array.isArray(lines)?lines:[]).map(v=>typeof v==='string'?v:(v&&typeof v.text==='string'?v.text:'')).map(v=>cleanPlateText(v)).filter(Boolean)}
+function filenameICAO(fileName){const fn=String(fileName||'').toUpperCase();let m=fn.match(/\(([A-Z]{4})\)/);if(m)return m[1];m=fn.match(/(?:^|[^A-Z0-9])([A-Z]{4})(?=[^A-Z0-9]|$)/);return m?m[1]:''}
 function airportCandidateMap(lines,fileName){
- const score=new Map(),notes=new Map();
+ const score=new Map(),notes=new Map(),safe=safeTextLines(lines);
  const falseCodes=new Set(['ICAO','IATA','RWYS','CHRT','STAR','INFO','TAXI','ATIS','VORT','RNAV','TODA','ASDA','LDAA','TORA','ADIZ','PAPI','VASI','GLAS','EGNOS','SIDX','RWYS','DMEG','FREQ','APCH','APPX','HOLD','COMMS','RADIO','NORTH']);
  const add=(code,pts,note)=>{code=String(code||'').toUpperCase();if(!/^[A-Z]{4}$/.test(code)||falseCodes.has(code))return;score.set(code,(score.get(code)||0)+pts);if(note)notes.set(code,note)};
- for(let idx=0;idx<Math.min(lines.length,34);idx++){
-  const t=lines[idx].toUpperCase();
+ const fnCode=filenameICAO(fileName);if(fnCode)add(fnCode,24,'ICAO dal nome file');
+ for(let idx=0;idx<Math.min(safe.length,34);idx++){
+  const t=String(safe[idx]||'').toUpperCase();
   for(const m of t.matchAll(/\bICAO\s*(?:CODE)?\s*[:=]?\s*([A-Z]{4})\b/g))add(m[1],12,'ICAO esplicito');
   for(const m of t.matchAll(/\b([A-Z]{4})\s*[/]\s*[A-Z]{3}\b|\b[A-Z]{3}\s*[/]\s*([A-Z]{4})\b/g))add(m[1]||m[2],10,'ICAO/IATA');
   for(const m of t.matchAll(/\b([A-Z]{4})\s+AD\s+2(?:\.|\b)/g))add(m[1],11,'ICAO AD 2');
   for(const m of t.matchAll(/\(([A-Z]{4})\)/g))add(m[1],6,'ICAO tra parentesi');
   const first=t.match(/^\s*([A-Z]{4})(?:\s*$|\s*[/,:]\s*[A-Z]{3}\b|\s+[A-Z][A-Z .']{2,40}$)/);if(first)add(first[1],5,'ICAO in intestazione');
  }
- const fn=fileName.toUpperCase();
+ const fn=String(fileName||'').toUpperCase();
  for(const m of fn.matchAll(/(?:^|[^A-Z0-9])([A-Z]{4})(?=[^A-Z0-9]|$)/g))add(m[1],5,'ICAO dal nome file');
  return [...score.entries()].map(([airport,score])=>({airport,score,note:notes.get(airport)||''})).sort((a,b)=>b.score-a.score);
 }
 function detectAirport(lines,fileName){
+ const fnCode=filenameICAO(fileName);if(fnCode)return {airport:fnCode,confidence:.99,note:'ICAO dal nome file'};
  const list=airportCandidateMap(lines,fileName);if(!list.length)return {airport:'',confidence:0,note:'ICAO non riconosciuto'};
  const best=list[0],second=list[1];if(second&&second.score>=best.score*.82)return {airport:'',confidence:.35,note:'Più codici ICAO plausibili'};
  return {airport:best.airport,confidence:Math.min(.99,.48+best.score/20),note:best.note};
 }
 function categoryScores(headerLines,allLines){
+ headerLines=safeTextLines(headerLines);allLines=safeTextLines(allLines);
  const scores={INFO:0,TAXI:0,SID:0,STAR:0,APPROACH:0};
  const add=(where,re,cat,pts)=>{for(const t of where)if(re.test(t))scores[cat]+=pts};
  // INFO: nello stile richiesto, aerodrome chart, parking stands e minima restano INFO.
@@ -266,7 +271,7 @@ function classifyChart(headerLines,allLines){
  return {category:best[0],confidence,note:''};
 }
 function findApproachTitle(lines){
- const text=lines.slice(0,30).join(' | ').toUpperCase();
+ lines=safeTextLines(lines);const text=lines.slice(0,30).join(' | ').toUpperCase();
  const patterns=[
   /\bILS\s*(?:OR|\/)\s*LOC(?:ALIZER)?(?:\s+[XYZ])?\s*(?:RWY|RUNWAY)?\s*(\d{1,2}[LCR]?)\b/,
   /\b(ILS|LOC(?:ALIZER)?|RNP|RNAV(?:\s*\(GNSS\))?|GLS|VOR(?:\/DME)?|NDB(?:\/DME)?|TACAN|LDA)(?:\s+[XYZ])?\s*(?:APPROACH\s+)?(?:RWY|RUNWAY)\s*(\d{1,2}[LCR]?)\b/,
@@ -277,8 +282,8 @@ function findApproachTitle(lines){
  return {title:'',confidence:.3};
 }
 function findProcedureDesignator(lines,category){
- const head=lines.slice(0,28).map(x=>x.toUpperCase());const candidates=[];
- const add=(code,weight,line)=>{code=code.toUpperCase();if(!/^\d{1,2}[A-Z]$/.test(code))return;if(isRunwayDesignator(code)&&/\b(?:RWY|RUNWAY)\b/.test(line))return;candidates.push({code,weight,line})};
+ const head=safeTextLines(lines).slice(0,28).map(x=>String(x||'').toUpperCase());const candidates=[];
+ const add=(code,weight,line)=>{code=String(code||'').toUpperCase();line=String(line||'').toUpperCase();if(!/^\d{1,2}[A-Z]$/.test(code))return;if(isRunwayDesignator(code)&&/\b(?:RWY|RUNWAY)\b/.test(line))return;candidates.push({code,weight,line})};
  for(const line of head){
   const context=category==='SID'?/\b(?:SID|DEPARTURE)\b/.test(line):/\b(?:STAR|ARRIVAL)\b/.test(line);
   for(const m of line.matchAll(/\b[A-Z]{2,9}\s*[- ]?\s*(\d{1,2}[A-Z])\b/g))add(m[1],context?8:4,line);
@@ -291,7 +296,7 @@ function findProcedureDesignator(lines,category){
  return {title:ranked[0][0],confidence:Math.min(.96,.62+ranked[0][1]/30)};
 }
 function infoTitle(lines){
- const text=lines.slice(0,35).join(' | ').toUpperCase();
+ lines=safeTextLines(lines);const text=lines.slice(0,35).join(' | ').toUpperCase();
  const map=[
   [/\bTAKE[- ]?OFF\s+(?:MINIMA|MINIMUMS?)\b|\bT\/?O\s+(?:MINIMA|MNMA)\b/,'T/O MNMA'],
   [/\b(?:PARKING\s+STANDS?|AIRCRAFT\s+PARKING)\b/,'PARKING STANDS'],
@@ -302,25 +307,25 @@ function infoTitle(lines){
  ];
  for(const [re,title] of map)if(re.test(text))return {title,confidence:.97};return {title:'',confidence:.35};
 }
-function taxiTitle(lines){const text=lines.slice(0,30).join(' | ').toUpperCase();if(/\bLOW\s+VISIBILITY\s+TAXI/.test(text))return {title:'LOW VIS TAXI',confidence:.95};if(/\bGROUND\s+MOVEMENT/.test(text))return {title:'GROUND MOVEMENT',confidence:.93};if(/\bTAXI(?:WAY|ING)?\b/.test(text))return {title:'TAXI',confidence:.9};return {title:'',confidence:.35}}
+function taxiTitle(lines){lines=safeTextLines(lines);const text=lines.slice(0,30).join(' | ').toUpperCase();if(/\bLOW\s+VISIBILITY\s+TAXI/.test(text))return {title:'LOW VIS TAXI',confidence:.95};if(/\bGROUND\s+MOVEMENT/.test(text))return {title:'GROUND MOVEMENT',confidence:.93};if(/\bTAXI(?:WAY|ING)?\b/.test(text))return {title:'TAXI',confidence:.9};return {title:'',confidence:.35}}
 function fallbackPlateTitle(lines,fileName,page){
- const bad=/\b(?:JEPPESEN|NAVBLUE|LIDO|AIP|AIRAC|EFFECTIVE|COPYRIGHT|SCALE|ELEV|VAR|LAT|LONG|FREQUENCY|FREQ|TRANSITION\s+ALTITUDE)\b/i;
+ lines=safeTextLines(lines);const bad=/\b(?:JEPPESEN|NAVBLUE|LIDO|AIP|AIRAC|EFFECTIVE|COPYRIGHT|SCALE|ELEV|VAR|LAT|LONG|FREQUENCY|FREQ|TRANSITION\s+ALTITUDE)\b/i;
  for(const raw of lines.slice(0,24)){const t=cleanPlateText(raw).replace(/^[-|: ]+|[-|: ]+$/g,'');if(t.length<3||t.length>70||bad.test(t)||/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(t)||/^[A-Z]{4}$/.test(t))continue;if(/[A-Z]{2}/i.test(t))return t.toUpperCase().slice(0,70)}
- return `${fileName.replace(/\.pdf$/i,'')} · Pagina ${page}`;
+ return `${String(fileName||'PDF').replace(/\.pdf$/i,'')} · Pagina ${page}`;
 }
 function buildPlateTitle(category,headerLines,allLines,fileName,page){
  let r={title:'',confidence:.3};if(category==='APPROACH')r=findApproachTitle(headerLines.concat(allLines.slice(0,12)));else if(category==='SID'||category==='STAR')r=findProcedureDesignator(headerLines.concat(allLines.slice(0,10)),category);else if(category==='INFO')r=infoTitle(headerLines.concat(allLines.slice(0,12)));else if(category==='TAXI')r=taxiTitle(headerLines.concat(allLines.slice(0,12)));
  if(r.title)return r;return {title:fallbackPlateTitle(headerLines.concat(allLines),fileName,page),confidence:.42};
 }
 function proposeChartFromLines(allLineObjects,height,fileName,page,forcedAirport=''){
- const allLines=allLineObjects.map(x=>x.text),headerLines=chartHeaderLinesFromAll(allLineObjects,height);const a=detectAirport(headerLines.concat(allLines.slice(0,18)),fileName),c=classifyChart(headerLines,allLines),t=buildPlateTitle(c.category,headerLines,allLines,fileName,page);
+ allLineObjects=(Array.isArray(allLineObjects)?allLineObjects:[]).filter(x=>x&&typeof x.text==='string');const allLines=safeTextLines(allLineObjects),headerLines=safeTextLines(chartHeaderLinesFromAll(allLineObjects,height));const a=detectAirport(headerLines.concat(allLines.slice(0,18)),fileName),c=classifyChart(headerLines,allLines),t=buildPlateTitle(c.category,headerLines,allLines,fileName,page);
  if(!a.airport&&forcedAirport){a.airport=forcedAirport;a.confidence=.83;a.note='ICAO ereditato dal PDF'}
  const confidence=Math.min(a.airport?a.confidence:.2,c.confidence,t.confidence);const reviewPending=confidence<.68||!a.airport||c.category==='OTHER';
  const notes=[a.note,c.note,reviewPending?`Confidenza ${Math.round(confidence*100)}%`:'Riconosciuta automaticamente'].filter(Boolean).join(' · ');
  return {airport:a.airport,category:c.category,title:t.title,reviewPending,detectNote:notes,detectConfidence:Math.round(confidence*100)};
 }
 function chooseDocumentAirport(pageDrafts,fileName){
- const votes=new Map();for(const p of pageDrafts){for(const c of airportCandidateMap(p.header.concat(p.lines.slice(0,12)),fileName)){votes.set(c.airport,(votes.get(c.airport)||0)+c.score)}}
+ const fnCode=filenameICAO(fileName);if(fnCode)return fnCode;const votes=new Map();for(const p of (Array.isArray(pageDrafts)?pageDrafts:[])){const h=safeTextLines(p?.header),l=safeTextLines(p?.lines);for(const c of airportCandidateMap(h.concat(l.slice(0,12)),fileName)){votes.set(c.airport,(votes.get(c.airport)||0)+c.score)}}
  const ranked=[...votes.entries()].sort((a,b)=>b[1]-a[1]);if(!ranked.length)return '';if(ranked.length===1)return ranked[0][0];const [a,b]=ranked;return a[1]>=b[1]*2.2?a[0]:'';
 }
 function inheritNeighbourAirport(pageDrafts,index){const prev=pageDrafts[index-1]?.meta?.airport,next=pageDrafts[index+1]?.meta?.airport;return prev&&next&&prev===next?prev:''}
@@ -540,8 +545,8 @@ persistCheck();renderChecklist();
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v12 SMART';
-  const CACHE='flightdeck-ipad-v12-smart-import';
+  const VERSION='v13 SMART';
+  const CACHE='flightdeck-ipad-v13-smart-import';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
