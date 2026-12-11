@@ -87,9 +87,9 @@ input,select,textarea{font-size:16px}
 .brand-splash img{display:block;width:min(62%,220px);max-height:62%;aspect-ratio:1;object-fit:contain;border-radius:16px;flex-shrink:1;min-height:0}
 .brand-splash strong{color:#fff;font-size:clamp(15px,3vw,30px);font-weight:650;letter-spacing:.025em;overflow-wrap:anywhere;line-height:1.2}
 </style></head><body>
-<header><strong><span class="brandicon">✈</span> Nicolgay Flight</strong><nav><button id="navPlan" class="active" onclick="page('plan')">✈ Flight Plan</button><button id="navLib" onclick="page('lib')">▤ Libreria</button></nav><span class="status" id="offlineStatus">Verifica offline… · ● Archivio locale</span></header>
+<header><strong><span class="brandicon">✈</span> FlightDeck EFB</strong><nav><button id="navPlan" class="active" onclick="page('plan')">✈ Flight Plan</button><button id="navLib" onclick="page('lib')">▤ Libreria</button></nav><span class="status" id="offlineStatus">Verifica offline… · ● Archivio locale</span></header>
 <main><section class="page" id="pageLib"><div class="grid"><div>
-<div class="panel"><h2>Importa PDF e organizza le carte</h2><div class="pad"><div class="upload" id="dropzone" onclick="document.getElementById('fileInput').click()"><div style="font-size:30px">⇧</div><b>Carica un PDF con le plates</b><span class="muted">Ogni pagina diventa una carta. Il riconoscimento propone aeroporto, categoria e titolo.</span><div style="margin-top:12px"><button class="primary">Scegli PDF</button></div></div><label class="smart-option"><input id="autoDetect" type="checkbox" checked> Riconoscimento automatico (testo PDF)</label><input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden><div class="progress" id="progress"><div id="progressFill"></div></div><p id="importMsg" class="small muted"></p><div class="stats" id="stats"></div><div class="row" style="margin-top:12px"><input id="search" class="grow" placeholder="Cerca carte, aeroporto, titolo…" oninput="renderLibrary()"><select id="airportFilter" onchange="renderLibrary()"><option value="">Tutti gli aeroporti</option></select></div><div class="filters" id="filters"></div><label class="smart-option"><input type="checkbox" id="reviewOnly" onchange="renderLibrary()"> Solo carte da verificare <span id="reviewCount" class="tag"></span></label><div class="row" style="margin:12px 0"><button onclick="toggleAllVisible(true)">Seleziona visibili</button><button onclick="toggleAllVisible(false)">Deseleziona</button><button onclick="confirmSelectedReview()">Conferma selezionate</button><button class="primary" id="batchBtn" onclick="openBatch()">Organizza selezionate</button><button class="danger" onclick="deleteSelected()">Elimina selezionate</button></div><div id="chartList"></div></div></div>
+<div class="panel"><h2>Importa PDF e organizza le carte</h2><div class="pad"><div class="upload" id="dropzone" onclick="document.getElementById('fileInput').click()"><div style="font-size:30px">⇧</div><b>Carica un PDF con le plates</b><span class="muted">Analizza tutto il PDF, divide le pagine e salva automaticamente aeroporto, categoria e titolo quando il riconoscimento è sicuro.</span><div style="margin-top:12px"><button class="primary">Scegli PDF</button></div></div><label class="smart-option"><input id="autoDetect" type="checkbox" checked> Riconoscimento intelligente (intero PDF)</label><input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden><div class="progress" id="progress"><div id="progressFill"></div></div><p id="importMsg" class="small muted"></p><div class="stats" id="stats"></div><div class="row" style="margin-top:12px"><input id="search" class="grow" placeholder="Cerca carte, aeroporto, titolo…" oninput="renderLibrary()"><select id="airportFilter" onchange="renderLibrary()"><option value="">Tutti gli aeroporti</option></select></div><div class="filters" id="filters"></div><label class="smart-option"><input type="checkbox" id="reviewOnly" onchange="renderLibrary()"> Solo carte da verificare <span id="reviewCount" class="tag"></span></label><div class="row" style="margin:12px 0"><button onclick="toggleAllVisible(true)">Seleziona visibili</button><button onclick="toggleAllVisible(false)">Deseleziona</button><button onclick="confirmSelectedReview()">Conferma selezionate</button><button onclick="reanalyzeLibrary()">↻ Rianalizza libreria</button><button class="primary" id="batchBtn" onclick="openBatch()">Organizza selezionate</button><button class="danger" onclick="deleteSelected()">Elimina selezionate</button></div><div id="chartList"></div></div></div>
 </div><div><div class="panel"><h2>Visualizzatore carte</h2><div class="viewer" id="libViewer"><div class="viewer-placeholder">Apri una carta dalla libreria</div></div><div class="pad"><b id="libTitle">Nessuna carta</b><div class="muted small" id="libMeta"></div></div><div class="viewerbar"><button onclick="changeZoom(-.2)">− Zoom</button><button onclick="changeZoom(.2)">＋ Zoom</button><button onclick="rotate()">↻ Ruota</button><button onclick="resetView()">Adatta</button></div></div><div class="panel"><h2>Archivio e backup</h2><div class="pad"><p class="small muted">I PDF originali e le assegnazioni sono salvati nel browser tramite IndexedDB. Esporta un backup per conservarli fuori dal dispositivo.</p><div class="row"><button onclick="backupExport()">Esporta backup</button><button onclick="document.getElementById('backupInput').click()">Importa backup</button><input id="backupInput" type="file" accept=".json,application/json" hidden></div><p class="footer">Questa versione usa PDF.js locale: dopo installazione corretta funziona senza connessione. Le carte restano su questo iPad; esporta regolarmente un backup. Non usare come unica fonte per la navigazione reale.</p></div></div></div></div></section>
 <section class="page active" id="pagePlan"><div class="plan-workspace" id="planWorkspace">
 <aside class="plan-sidebar" id="planSidebar"><div class="plan-sidebar-head"><h2>✈ Flight Plan</h2>
@@ -202,30 +202,181 @@ function openEdit(id){editIds=[id];showModal()};function openBatch(){if(!selecte
 async function saveEdits(){const title=$('editTitle').value.trim(),airport=$('editAirport').value.trim().toUpperCase(),category=$('editCategory').value;for(const id of editIds){const c=charts.find(x=>x.id===id);if(!c)continue;if(title)c.title=title;if(airport)c.airport=airport;if(category)c.category=category;await put('charts',c)}closeModal();await refresh();toast('Assegnazioni salvate')}
 async function removeOne(id){if(!confirm('Eliminare questa carta?'))return;await del('charts',id);await del('thumbnails',id);thumbMemory.delete(id);await cleanupDocs();await refresh();toast('Carta eliminata')};async function deleteSelected(){if(!selected.size)return toast('Seleziona le carte da eliminare');if(!confirm(`Eliminare ${selected.size} carte?`))return;for(const id of selected){await del('charts',id);await del('thumbnails',id);thumbMemory.delete(id)}selected.clear();await cleanupDocs();await refresh()};async function cleanupDocs(){const remain=await getAll('charts');for(const d of await getAll('documents'))if(!remain.some(c=>c.docId===d.id))await del('documents',d.id)}
 // Smart import: only PDF text, never changes original pages or existing charts.
-function chartHeaderLines(items,height){
- const lines=[];for(const item of items){if(!item.str?.trim()||!item.transform)continue;const y=item.transform[5],x=item.transform[4];if(y<height*.68||y>height*1.05)continue;let line=lines.find(l=>Math.abs(l.y-y)<3);if(!line){line={y,parts:[]};lines.push(line)}line.parts.push({x,text:item.str.trim()})}
- return lines.sort((a,b)=>b.y-a.y).map(l=>l.parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+function cleanPlateText(s){return String(s||'').replace(/[‐‑‒–—]/g,'-').replace(/\s+/g,' ').trim()}
+function chartTextLines(items,height){
+ const lines=[];
+ for(const item of items){
+  if(!item.str?.trim()||!item.transform)continue;
+  const y=item.transform[5],x=item.transform[4];
+  let line=lines.find(l=>Math.abs(l.y-y)<3.2);
+  if(!line){line={y,parts:[]};lines.push(line)}
+  line.parts.push({x,text:item.str.trim()});
+ }
+ return lines.sort((a,b)=>b.y-a.y).map(l=>({y:l.y,text:cleanPlateText(l.parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' '))})).filter(l=>l.text);
 }
-function classifyChart(lines){
- const rules=[['APPROACH',/\b(?:ILS|LOC|VOR|NDB|RNP|RNAV|GLS|LDA|SDF|TACAN)(?:\s*\([^)]{1,20}\))?(?:\s+[A-Z])?\s+(?:RWY|RUNWAY)\s*\d{1,2}[LCR]?\b|\b(?:INSTRUMENT APPROACH|APPROACH CHART|IAC)\b/i],['SID',/\b(?:SID|STANDARD (?:INSTRUMENT )?DEPARTURE|DEPARTURE CHART|DEPARTURE ROUTES?)\b/i],['STAR',/\b(?:STAR|STANDARD (?:INSTRUMENT )?ARRIVAL|ARRIVAL CHART|ARRIVAL ROUTES?)\b/i],['TAXI',/\b(?:TAXI(?:WAY|ING)?(?: CHART| ROUTES?| DIAGRAM)?|GROUND MOVEMENT|PARKING (?:CHART|DOCKING)|AIRCRAFT PARKING|AIRPORT DIAGRAM|AERODROME CHART|APRON CHART)\b/i],['INFO',/\b(?:AIRPORT (?:INFORMATION|BRIEFING)|AERODROME (?:INFORMATION|DATA)|GENERAL INFORMATION|AIRPORT INFO|MINIMUM (?:SECTOR|VECTORING) ALTITUDE)\b/i]];
- const candidates=[];for(let i=0;i<lines.length;i++){for(const [cat,re] of rules){if(re.test(lines[i]))candidates.push({cat,title:lines[i],i})}}
- const types=[...new Set(candidates.map(x=>x.cat))];if(types.length!==1)return {category:'OTHER',title:'',note:types.length?'Categorie contrastanti':'Categoria non riconosciuta'};
- const best=candidates[0];return {category:best.cat,title:best.title.slice(0,160),note:''};
+function chartHeaderLinesFromAll(lines,height){return lines.filter(l=>l.y>=height*.54&&l.y<=height*1.04).map(l=>l.text)}
+function isRunwayDesignator(t){const m=String(t).match(/^(\d{1,2})([LRC])$/i);return !!m&&+m[1]>=1&&+m[1]<=36}
+function normRunway(r){const m=String(r||'').toUpperCase().match(/(\d{1,2})([LCR]?)/);return m?m[1].padStart(2,'0')+m[2]:''}
+function airportCandidateMap(lines,fileName){
+ const score=new Map(),notes=new Map();
+ const falseCodes=new Set(['ICAO','IATA','RWYS','CHRT','STAR','INFO','TAXI','ATIS','VORT','RNAV','TODA','ASDA','LDAA','TORA','ADIZ','PAPI','VASI','GLAS','EGNOS','SIDX','RWYS','DMEG','FREQ','APCH','APPX','HOLD','COMMS','RADIO','NORTH']);
+ const add=(code,pts,note)=>{code=String(code||'').toUpperCase();if(!/^[A-Z]{4}$/.test(code)||falseCodes.has(code))return;score.set(code,(score.get(code)||0)+pts);if(note)notes.set(code,note)};
+ for(let idx=0;idx<Math.min(lines.length,34);idx++){
+  const t=lines[idx].toUpperCase();
+  for(const m of t.matchAll(/\bICAO\s*(?:CODE)?\s*[:=]?\s*([A-Z]{4})\b/g))add(m[1],12,'ICAO esplicito');
+  for(const m of t.matchAll(/\b([A-Z]{4})\s*[/]\s*[A-Z]{3}\b|\b[A-Z]{3}\s*[/]\s*([A-Z]{4})\b/g))add(m[1]||m[2],10,'ICAO/IATA');
+  for(const m of t.matchAll(/\b([A-Z]{4})\s+AD\s+2(?:\.|\b)/g))add(m[1],11,'ICAO AD 2');
+  for(const m of t.matchAll(/\(([A-Z]{4})\)/g))add(m[1],6,'ICAO tra parentesi');
+  const first=t.match(/^\s*([A-Z]{4})(?:\s*$|\s*[/,:]\s*[A-Z]{3}\b|\s+[A-Z][A-Z .']{2,40}$)/);if(first)add(first[1],5,'ICAO in intestazione');
+ }
+ const fn=fileName.toUpperCase();
+ for(const m of fn.matchAll(/(?:^|[^A-Z0-9])([A-Z]{4})(?=[^A-Z0-9]|$)/g))add(m[1],5,'ICAO dal nome file');
+ return [...score.entries()].map(([airport,score])=>({airport,score,note:notes.get(airport)||''})).sort((a,b)=>b.score-a.score);
 }
 function detectAirport(lines,fileName){
- const found=new Set();const add=x=>{if(/^[A-Z]{4}$/.test(x)&&!['ICAO','IATA','RWYS','CHRT','STAR','INFO','TAXI','ATIS','VORT','RNAV','TODA','ASDA','LDAA','TORA','ADIZ','PAPI','VASI','GLAS','EGNOS'].includes(x))found.add(x)};
- for(const line of lines){const t=line.toUpperCase();for(const m of t.matchAll(/\bICAO\s*[:=]?\s*([A-Z]{4})\b|\b([A-Z]{4})\s*[/–-]\s*[A-Z]{3}\b|\b[A-Z]{3}\s*[/–-]\s*([A-Z]{4})\b|\b([A-Z]{4})\s+AD\s+2\b/g))add(m[1]||m[2]||m[3]||m[4]);
- // Common European ICAO prefixes; only a standalone heading or first token.
- const m=t.match(/^\s*(L[IEFPGHOKMRSBTUVZ][A-Z]{2}|E[DGHIJKLNPSTVY][A-Z]{2})\b(?:\s*[-–/,:]|\s*$)/);if(m)add(m[1]);}
- if(found.size===1)return {airport:[...found][0],note:''};if(found.size>1)return {airport:'',note:'Più codici ICAO'};
- const f=fileName.toUpperCase().match(/(?:^|[^A-Z0-9])(L[IEFPGHOKMRSBTUVZ][A-Z]{2}|E[DGHIJKLNPSTVY][A-Z]{2})(?=[^A-Z0-9]|$)/g)||[];const codes=[...new Set(f.map(x=>x.slice(-4)))];return {airport:codes.length===1?codes[0]:'',note:codes.length===1?'ICAO dal nome file':'ICAO non riconosciuto'};
+ const list=airportCandidateMap(lines,fileName);if(!list.length)return {airport:'',confidence:0,note:'ICAO non riconosciuto'};
+ const best=list[0],second=list[1];if(second&&second.score>=best.score*.82)return {airport:'',confidence:.35,note:'Più codici ICAO plausibili'};
+ return {airport:best.airport,confidence:Math.min(.99,.48+best.score/20),note:best.note};
 }
-function proposeChart(items,height,fileName,page){const lines=chartHeaderLines(items,height);const a=detectAirport(lines,fileName),c=classifyChart(lines);return {airport:a.airport,category:c.category,title:c.title||`${fileName.replace(/\.pdf$/i,'')} · Pagina ${page}`,reviewPending:true,detectNote:!lines.length?'Nessun testo in intestazione (possibile scansione)':([a.note,c.note].filter(Boolean).join(' · ')||'Proposta automatica')}}
+function categoryScores(headerLines,allLines){
+ const scores={INFO:0,TAXI:0,SID:0,STAR:0,APPROACH:0};
+ const add=(where,re,cat,pts)=>{for(const t of where)if(re.test(t))scores[cat]+=pts};
+ // INFO: nello stile richiesto, aerodrome chart, parking stands e minima restano INFO.
+ add(headerLines,/\bTAKE[- ]?OFF\s+(?:MINIMA|MINIMUMS?)\b|\bT\/?O\s+MNMA\b/i,'INFO',9);
+ add(headerLines,/\b(?:PARKING\s+STANDS?|AIRCRAFT\s+PARKING)\b/i,'INFO',8);
+ add(headerLines,/\b(?:COMMS?|COMMUNICATIONS?|RADIO)\s+FAIL(?:URE)?\b/i,'INFO',9);
+ add(headerLines,/\b(?:AERODROME\s+CHART|AIRPORT\s+DIAGRAM|AERODROME\s+INFORMATION|GENERAL\s+INFORMATION|AIRPORT\s+INFORMATION|MSA|MINIMUM\s+SECTOR\s+ALTITUDE)\b/i,'INFO',7);
+ add(headerLines,/\b(?:TAXI(?:WAY|ING)?(?:\s+CHART|\s+ROUTES?|\s+DIAGRAM)?|GROUND\s+MOVEMENT|APRON\s+CHART|LOW\s+VISIBILITY\s+TAXI)\b/i,'TAXI',9);
+ add(headerLines,/\b(?:SID|STANDARD\s+(?:INSTRUMENT\s+)?DEPARTURE|INSTRUMENT\s+DEPARTURE|DEPARTURE\s+(?:CHART|ROUTES?|PROCEDURE))\b/i,'SID',10);
+ add(headerLines,/\b(?:STAR|STANDARD\s+(?:INSTRUMENT\s+)?ARRIVAL|ARRIVAL\s+(?:CHART|ROUTES?|PROCEDURE))\b/i,'STAR',10);
+ add(headerLines,/\b(?:ILS|LOC|LOCALIZER|RNP|RNAV|GLS|VOR|NDB|TACAN|LDA)(?:\s*\([^)]{1,20}\))?(?:\s+[XYZ])?\s*(?:APPROACH\s+)?(?:RWY|RUNWAY)\s*\d{1,2}[LCR]?\b|\b(?:INSTRUMENT\s+APPROACH|APPROACH\s+CHART|IAC)\b/i,'APPROACH',11);
+ // Il testo completo vale meno dell'intestazione, ma aiuta con PDF impaginati in modo strano.
+ add(allLines,/\bSTANDARD\s+(?:INSTRUMENT\s+)?DEPARTURE\b|\bSID\b/i,'SID',2);
+ add(allLines,/\bSTANDARD\s+(?:INSTRUMENT\s+)?ARRIVAL\b|\bSTAR\b/i,'STAR',2);
+ add(allLines,/\b(?:ILS|LOC|RNP|RNAV|GLS|VOR|NDB)\b.{0,35}\b(?:RWY|RUNWAY)\s*\d{1,2}[LCR]?\b/i,'APPROACH',2);
+ add(allLines,/\b(?:TAXIWAY|GROUND\s+MOVEMENT)\b/i,'TAXI',1);
+ add(allLines,/\b(?:TAKE[- ]?OFF\s+MINIM|COMMS?\s+FAIL|AERODROME\s+CHART|PARKING\s+STANDS?)\b/i,'INFO',2);
+ return scores;
+}
+function classifyChart(headerLines,allLines){
+ const scores=categoryScores(headerLines,allLines),rank=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ const [best,second]=rank;if(!best||best[1]<4)return {category:'OTHER',confidence:.25,note:'Categoria non riconosciuta'};
+ const confidence=Math.min(.99,.52+best[1]/20-(second?.[1]||0)/35);
+ if(second&&second[1]&&best[1]-second[1]<3)return {category:best[0],confidence:Math.min(confidence,.58),note:'Categoria con segnali contrastanti'};
+ return {category:best[0],confidence,note:''};
+}
+function findApproachTitle(lines){
+ const text=lines.slice(0,30).join(' | ').toUpperCase();
+ const patterns=[
+  /\bILS\s*(?:OR|\/)\s*LOC(?:ALIZER)?(?:\s+[XYZ])?\s*(?:RWY|RUNWAY)?\s*(\d{1,2}[LCR]?)\b/,
+  /\b(ILS|LOC(?:ALIZER)?|RNP|RNAV(?:\s*\(GNSS\))?|GLS|VOR(?:\/DME)?|NDB(?:\/DME)?|TACAN|LDA)(?:\s+[XYZ])?\s*(?:APPROACH\s+)?(?:RWY|RUNWAY)\s*(\d{1,2}[LCR]?)\b/,
+  /\b(ILS|LOC|RNP|RNAV|GLS|VOR|NDB)\s+(\d{1,2}[LCR]?)\b/
+ ];
+ let m=text.match(patterns[0]);if(m)return {title:'ILS/LOC '+normRunway(m[1]),confidence:.98};
+ for(let i=1;i<patterns.length;i++){m=text.match(patterns[i]);if(m){let type=m[1].replace('LOCALIZER','LOC').replace(/\s+/g,' ');return {title:type+' '+normRunway(m[2]),confidence:i===1?.94:.75}}}
+ return {title:'',confidence:.3};
+}
+function findProcedureDesignator(lines,category){
+ const head=lines.slice(0,28).map(x=>x.toUpperCase());const candidates=[];
+ const add=(code,weight,line)=>{code=code.toUpperCase();if(!/^\d{1,2}[A-Z]$/.test(code))return;if(isRunwayDesignator(code)&&/\b(?:RWY|RUNWAY)\b/.test(line))return;candidates.push({code,weight,line})};
+ for(const line of head){
+  const context=category==='SID'?/\b(?:SID|DEPARTURE)\b/.test(line):/\b(?:STAR|ARRIVAL)\b/.test(line);
+  for(const m of line.matchAll(/\b[A-Z]{2,9}\s*[- ]?\s*(\d{1,2}[A-Z])\b/g))add(m[1],context?8:4,line);
+  for(const m of line.matchAll(/\b(\d{1,2}[A-Z])\b/g))add(m[1],context?6:2,line);
+ }
+ if(!candidates.length)return {title:'',confidence:.3};
+ const score=new Map();for(const c of candidates)score.set(c.code,(score.get(c.code)||0)+c.weight);
+ const ranked=[...score.entries()].sort((a,b)=>b[1]-a[1]);
+ if(ranked.length>1&&ranked[1][1]>=ranked[0][1]*.82)return {title:'',confidence:.45};
+ return {title:ranked[0][0],confidence:Math.min(.96,.62+ranked[0][1]/30)};
+}
+function infoTitle(lines){
+ const text=lines.slice(0,35).join(' | ').toUpperCase();
+ const map=[
+  [/\bTAKE[- ]?OFF\s+(?:MINIMA|MINIMUMS?)\b|\bT\/?O\s+(?:MINIMA|MNMA)\b/,'T/O MNMA'],
+  [/\b(?:PARKING\s+STANDS?|AIRCRAFT\s+PARKING)\b/,'PARKING STANDS'],
+  [/\b(?:COMMS?|COMMUNICATIONS?|RADIO)\s+FAIL(?:URE)?\b/,'COMMS FAILURE'],
+  [/\b(?:AERODROME\s+CHART|AIRPORT\s+DIAGRAM)\b/,'AERODROME CHART'],
+  [/\bMINIMUM\s+SECTOR\s+ALTITUDE\b|\bMSA\b/,'MSA'],
+  [/\bAERODROME\s+INFORMATION\b|\bAIRPORT\s+INFORMATION\b/,'AERODROME INFO']
+ ];
+ for(const [re,title] of map)if(re.test(text))return {title,confidence:.97};return {title:'',confidence:.35};
+}
+function taxiTitle(lines){const text=lines.slice(0,30).join(' | ').toUpperCase();if(/\bLOW\s+VISIBILITY\s+TAXI/.test(text))return {title:'LOW VIS TAXI',confidence:.95};if(/\bGROUND\s+MOVEMENT/.test(text))return {title:'GROUND MOVEMENT',confidence:.93};if(/\bTAXI(?:WAY|ING)?\b/.test(text))return {title:'TAXI',confidence:.9};return {title:'',confidence:.35}}
+function fallbackPlateTitle(lines,fileName,page){
+ const bad=/\b(?:JEPPESEN|NAVBLUE|LIDO|AIP|AIRAC|EFFECTIVE|COPYRIGHT|SCALE|ELEV|VAR|LAT|LONG|FREQUENCY|FREQ|TRANSITION\s+ALTITUDE)\b/i;
+ for(const raw of lines.slice(0,24)){const t=cleanPlateText(raw).replace(/^[-|: ]+|[-|: ]+$/g,'');if(t.length<3||t.length>70||bad.test(t)||/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(t)||/^[A-Z]{4}$/.test(t))continue;if(/[A-Z]{2}/i.test(t))return t.toUpperCase().slice(0,70)}
+ return `${fileName.replace(/\.pdf$/i,'')} · Pagina ${page}`;
+}
+function buildPlateTitle(category,headerLines,allLines,fileName,page){
+ let r={title:'',confidence:.3};if(category==='APPROACH')r=findApproachTitle(headerLines.concat(allLines.slice(0,12)));else if(category==='SID'||category==='STAR')r=findProcedureDesignator(headerLines.concat(allLines.slice(0,10)),category);else if(category==='INFO')r=infoTitle(headerLines.concat(allLines.slice(0,12)));else if(category==='TAXI')r=taxiTitle(headerLines.concat(allLines.slice(0,12)));
+ if(r.title)return r;return {title:fallbackPlateTitle(headerLines.concat(allLines),fileName,page),confidence:.42};
+}
+function proposeChartFromLines(allLineObjects,height,fileName,page,forcedAirport=''){
+ const allLines=allLineObjects.map(x=>x.text),headerLines=chartHeaderLinesFromAll(allLineObjects,height);const a=detectAirport(headerLines.concat(allLines.slice(0,18)),fileName),c=classifyChart(headerLines,allLines),t=buildPlateTitle(c.category,headerLines,allLines,fileName,page);
+ if(!a.airport&&forcedAirport){a.airport=forcedAirport;a.confidence=.83;a.note='ICAO ereditato dal PDF'}
+ const confidence=Math.min(a.airport?a.confidence:.2,c.confidence,t.confidence);const reviewPending=confidence<.68||!a.airport||c.category==='OTHER';
+ const notes=[a.note,c.note,reviewPending?`Confidenza ${Math.round(confidence*100)}%`:'Riconosciuta automaticamente'].filter(Boolean).join(' · ');
+ return {airport:a.airport,category:c.category,title:t.title,reviewPending,detectNote:notes,detectConfidence:Math.round(confidence*100)};
+}
+function chooseDocumentAirport(pageDrafts,fileName){
+ const votes=new Map();for(const p of pageDrafts){for(const c of airportCandidateMap(p.header.concat(p.lines.slice(0,12)),fileName)){votes.set(c.airport,(votes.get(c.airport)||0)+c.score)}}
+ const ranked=[...votes.entries()].sort((a,b)=>b[1]-a[1]);if(!ranked.length)return '';if(ranked.length===1)return ranked[0][0];const [a,b]=ranked;return a[1]>=b[1]*2.2?a[0]:'';
+}
+function inheritNeighbourAirport(pageDrafts,index){const prev=pageDrafts[index-1]?.meta?.airport,next=pageDrafts[index+1]?.meta?.airport;return prev&&next&&prev===next?prev:''}
 async function confirmChartReview(id){const c=charts.find(x=>x.id===id);if(!c||!c.reviewPending)return;if(!c.airport)return toast('Assegna prima un aeroporto');if(!confirm('Hai verificato aeroporto, categoria e titolo sulla carta originale?'))return;c.reviewPending=false;await put('charts',c);await refresh()}
 async function confirmSelectedReview(){const list=charts.filter(c=>selected.has(c.id)&&c.reviewPending&&c.airport);if(!list.length)return toast('Seleziona carte da verificare con aeroporto assegnato');if(!confirm(`Confermare ${list.length} carte dopo aver verificato le assegnazioni originali?`))return;for(const c of list){c.reviewPending=false;await put('charts',c)}await refresh()}
 let importBusy=false;
-async function importPDFs(files){if(!files.length||importBusy)return;if(!window.pdfjsLib)return toast('PDF.js non disponibile');importBusy=true;const auto=$('autoDetect').checked;pdfjsLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';$('progress').style.display='block';let count=0,proposed=0,errors=0;try{for(const file of files){if(!file.name.toLowerCase().endsWith('.pdf')&&file.type!=='application/pdf')continue;let pdf;try{$('progressFill').style.width='0%';$('importMsg').textContent='Lettura '+file.name;const bytes=await file.arrayBuffer();pdf=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;const docId=uuid();await put('documents',{id:docId,name:file.name,bytes});for(let i=1;i<=pdf.numPages;i++){let meta={title:`${file.name.replace(/\.pdf$/i,'')} · Pagina ${i}`,airport:'',category:'OTHER',reviewPending:true,detectNote:'Assegnazione manuale'};if(auto){try{const pg=await pdf.getPage(i);const text=await pg.getTextContent();const v=pg.view;const items=text.items.map(t=>t.transform?{...t,transform:[...t.transform.slice(0,4),t.transform[4]-v[0],t.transform[5]-v[1]]}:t);meta=proposeChart(items,v[3]-v[1],file.name,i);if(meta.airport&&meta.category!=='OTHER')proposed++;pg.cleanup()}catch(e){meta.detectNote='Testo non leggibile';console.warn(e)}}await put('charts',{id:uuid(),docId,docName:file.name,page:i,...meta});count++;$('progressFill').style.width=`${Math.round(i/pdf.numPages*100)}%`;$('importMsg').textContent=`${file.name}: pagina ${i} / ${pdf.numPages}`;if(i%8===0)await new Promise(r=>setTimeout(r,0))}}catch(e){errors++;console.error(e);toast('Errore importazione '+file.name+': '+e.message)}finally{if(pdf)try{await pdf.destroy()}catch(e){console.warn(e)}}}}finally{importBusy=false;$('progress').style.display='none';$('importMsg').textContent=`Importate ${count} carte. ${proposed} con aeroporto e categoria proposti. Tutte da verificare in Libreria.${errors?' Errori PDF: '+errors:''}`;if(count){$('reviewOnly').checked=true;filter='ALL';$('search').value='';$('airportFilter').value=''}await refresh();if(count)toast(`${count} carte importate · verifica le assegnazioni`)}}
+async function importPDFs(files){
+ if(!files.length||importBusy)return;if(!window.pdfjsLib)return toast('PDF.js non disponibile');importBusy=true;const auto=$('autoDetect').checked;pdfjsLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.js';$('progress').style.display='block';let count=0,autoSaved=0,toReview=0,errors=0;
+ try{
+  for(const file of files){
+   if(!file.name.toLowerCase().endsWith('.pdf')&&file.type!=='application/pdf')continue;let pdf;
+   try{
+    $('progressFill').style.width='0%';$('importMsg').textContent='Analisi completa di '+file.name;const bytes=await file.arrayBuffer();pdf=await pdfjsLib.getDocument({data:new Uint8Array(bytes.slice(0))}).promise;const docId=uuid();await put('documents',{id:docId,name:file.name,bytes});
+    const drafts=[];
+    for(let i=1;i<=pdf.numPages;i++){
+     let d={page:i,height:1,lines:[],header:[],meta:null};
+     if(auto){try{const pg=await pdf.getPage(i);const text=await pg.getTextContent();const v=pg.view;const items=text.items.map(t=>t.transform?{...t,transform:[...t.transform.slice(0,4),t.transform[4]-v[0],t.transform[5]-v[1]]}:t);d.height=v[3]-v[1];d.lines=chartTextLines(items,d.height);d.header=chartHeaderLinesFromAll(d.lines,d.height);pg.cleanup()}catch(e){console.warn('Testo pagina '+i,e)}}
+     drafts.push(d);$('progressFill').style.width=`${Math.round(i/pdf.numPages*45)}%`;$('importMsg').textContent=`${file.name}: lettura pagina ${i} / ${pdf.numPages}`;if(i%6===0)await new Promise(r=>setTimeout(r,0));
+    }
+    const docAirport=auto?chooseDocumentAirport(drafts,file.name):'';
+    for(let i=0;i<drafts.length;i++){
+     const d=drafts[i];let meta={title:`${file.name.replace(/\.pdf$/i,'')} · Pagina ${d.page}`,airport:'',category:'OTHER',reviewPending:true,detectNote:'Assegnazione manuale',detectConfidence:0};
+     if(auto)meta=proposeChartFromLines(d.lines,d.height,file.name,d.page,docAirport);d.meta=meta;
+    }
+    // Seconda passata: se la pagina tra due carte dello stesso aeroporto non contiene l'ICAO, eredita quello dei vicini.
+    if(auto){for(let i=0;i<drafts.length;i++){if(!drafts[i].meta.airport){const ap=inheritNeighbourAirport(drafts,i);if(ap)drafts[i].meta=proposeChartFromLines(drafts[i].lines,drafts[i].height,file.name,drafts[i].page,ap)}}}
+    for(let i=0;i<drafts.length;i++){
+     const d=drafts[i],meta=d.meta;await put('charts',{id:uuid(),docId,docName:file.name,page:d.page,...meta});count++;if(meta.reviewPending)toReview++;else autoSaved++;$('progressFill').style.width=`${45+Math.round((i+1)/drafts.length*55)}%`;$('importMsg').textContent=`${file.name}: organizzazione ${i+1} / ${drafts.length}`;if(i%8===0)await new Promise(r=>setTimeout(r,0));
+    }
+   }catch(e){errors++;console.error(e);toast('Errore importazione '+file.name+': '+e.message)}finally{if(pdf)try{await pdf.destroy()}catch(e){console.warn(e)}}
+  }
+ }finally{
+  importBusy=false;$('progress').style.display='none';$('importMsg').textContent=`Importate ${count} carte. ${autoSaved} salvate e organizzate automaticamente; ${toReview} da verificare.${errors?' Errori PDF: '+errors:''}`;if(count){$('reviewOnly').checked=false;filter='ALL';$('search').value='';$('airportFilter').value=''}await refresh();if(count)toast(`${autoSaved} carte organizzate automaticamente${toReview?' · '+toReview+' da verificare':''}`)
+ }
+}
 let pdfCache=new Map();async function getPDF(docId){if(pdfCache.has(docId))return pdfCache.get(docId);const d=docs.find(x=>x.id===docId);if(!d)throw Error('PDF originale non trovato');const task=pdfjsLib.getDocument({data:new Uint8Array(d.bytes.slice(0))});const pdf=await task.promise;pdfCache.set(docId,pdf);if(pdfCache.size>2){const oldest=pdfCache.keys().next().value;if(oldest!==docId){pdfCache.get(oldest).destroy();pdfCache.delete(oldest)}}return pdf}
+async function reanalyzeLibrary(){
+ if(importBusy)return toast('Importazione già in corso');if(!charts.length)return toast('La libreria è vuota');if(!window.pdfjsLib)return toast('PDF.js non disponibile');
+ if(!confirm('Rianalizzare automaticamente aeroporto, categoria e titolo delle carte già presenti? Le marcature ★ e i PDF non verranno cancellati.'))return;
+ importBusy=true;$('progress').style.display='block';let updated=0,toReview=0,errors=0;
+ try{
+  for(let di=0;di<docs.length;di++){
+   const ddoc=docs[di],own=charts.filter(c=>c.docId===ddoc.id);if(!own.length)continue;let pdf;
+   try{
+    $('importMsg').textContent='Rianalisi '+ddoc.name;pdf=await pdfjsLib.getDocument({data:new Uint8Array(ddoc.bytes.slice(0))}).promise;const pages=[...new Set(own.map(c=>c.page))].sort((a,b)=>a-b),drafts=[];
+    for(let k=0;k<pages.length;k++){
+     const pageNo=pages[k],pg=await pdf.getPage(pageNo),text=await pg.getTextContent(),v=pg.view,items=text.items.map(t=>t.transform?{...t,transform:[...t.transform.slice(0,4),t.transform[4]-v[0],t.transform[5]-v[1]]}:t),lines=chartTextLines(items,v[3]-v[1]);drafts.push({page:pageNo,height:v[3]-v[1],lines,header:chartHeaderLinesFromAll(lines,v[3]-v[1]),meta:null});pg.cleanup();$('progressFill').style.width=`${Math.round((di+(k+1)/pages.length)/Math.max(1,docs.length)*75)}%`;if(k%5===0)await new Promise(r=>setTimeout(r,0));
+    }
+    const docAirport=chooseDocumentAirport(drafts,ddoc.name);
+    for(const draft of drafts)draft.meta=proposeChartFromLines(draft.lines,draft.height,ddoc.name,draft.page,docAirport);
+    for(let k=0;k<drafts.length;k++)if(!drafts[k].meta.airport){const ap=inheritNeighbourAirport(drafts,k);if(ap)drafts[k].meta=proposeChartFromLines(drafts[k].lines,drafts[k].height,ddoc.name,drafts[k].page,ap)}
+    for(const draft of drafts){for(const c of own.filter(x=>x.page===draft.page)){Object.assign(c,draft.meta);await put('charts',c);updated++;if(c.reviewPending)toReview++}}
+   }catch(e){errors++;console.error('Rianalisi '+ddoc.name,e)}finally{if(pdf)try{await pdf.destroy()}catch(e){}}
+  }
+ }finally{importBusy=false;$('progress').style.display='none';$('importMsg').textContent=`Rianalizzate ${updated} carte. ${updated-toReview} riconosciute automaticamente; ${toReview} da verificare.${errors?' PDF con errori: '+errors:''}`;await refresh();toast(`${updated-toReview} carte riconosciute automaticamente${toReview?' · '+toReview+' da verificare':''}`)}
+}
 async function openChart(id,reset=true){const c=charts.find(x=>x.id===id);if(!c)return;activeId=id;if(reset){zoom=1;rotation=0}const mode=activePage==='lib'?'lib':'plan';if(mode==='plan'&&reset)enterPlanFullscreen();$(mode+'Title').textContent=c.title;$(mode+'Meta').textContent=[c.airport||'Aeroporto da assegnare',c.category,c.docName,'pag. '+c.page,c.reviewPending?'⚠ Da verificare':''].join(' · ');if(mode==='plan'){renderFlight();updateActiveMarkButton()}const box=$(mode==='lib'?'libViewer':'planViewer');const token=++renderToken;box.innerHTML='<div class="viewer-placeholder">Caricamento carta…</div>';try{if(!window.pdfjsLib)throw Error('PDF.js non disponibile: verifica i due file PDF.js dell’installazione');const pdf=await getPDF(c.docId);const pg=await pdf.getPage(c.page);if(token!==renderToken)return;const base=pg.getViewport({scale:1,rotation});const fit=Math.min((box.clientWidth-24)/base.width,(box.clientHeight-24)/base.height);const ratio=Math.min(devicePixelRatio||1,2);const viewport=pg.getViewport({scale:Math.max(.1,fit*zoom)*ratio,rotation});const canvas=document.createElement('canvas');canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);canvas.style.width=(viewport.width/ratio)+'px';canvas.style.height=(viewport.height/ratio)+'px';box.innerHTML='';box.append(canvas);await pg.render({canvasContext:canvas.getContext('2d'),viewport}).promise}catch(e){if(token===renderToken)box.innerHTML='<div class="viewer-placeholder">Errore apertura PDF: '+esc(e.message)+'</div>';console.error(e)}}
 function changeZoom(d){if(!activeId)return;zoom=Math.max(.4,Math.min(4,zoom+d));openChart(activeId,false)}function rotate(){if(!activeId)return;rotation=(rotation+90)%360;openChart(activeId,false)}function resetView(){if(!activeId)return;zoom=1;rotation=0;openChart(activeId,false)}
 function saveFlight(){try{localStorage.setItem('FlightDeckManualFlight',JSON.stringify({departure:$('departure').value,destination:$('destination').value,alternate:$('alternate').value}))}catch(e){}}function loadFlight(){try{const x=JSON.parse(localStorage.getItem('FlightDeckManualFlight')||'{}');for(const k of ['departure','destination','alternate'])$(k).value=x[k]||''}catch(e){}}
@@ -389,8 +540,8 @@ persistCheck();renderChecklist();
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v11';
-  const CACHE='flightdeck-ipad-v11-updatefix';
+  const VERSION='v12 SMART';
+  const CACHE='flightdeck-ipad-v12-smart-import';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
