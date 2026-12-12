@@ -1133,7 +1133,7 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v28 PROCEDURE FIXES';
+  const VERSION='v29 PLATE PROCEDURES';
   const CACHE_PREFIX='flightdeck-ipad-';
   async function currentOfflineCache(){
     const keys=(await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX));
@@ -1530,6 +1530,13 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 .v25-proc-main{fill:none;stroke:#df00d7;stroke-width:4.9;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .v25-proc-alt{fill:none;stroke:#55c9e8;stroke-width:4.1;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .v28-proc-fallback{opacity:.9}
+.v29-proc-main{fill:none;stroke:#df00d7;stroke-width:5.6;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v29-proc-alt{fill:none;stroke:#55c9e8;stroke-width:4.7;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v29-proc-fallback{opacity:.9}
+.v29-fix-main{fill:#15171a;stroke:#ff65f6;stroke-width:2.4;vector-effect:non-scaling-stroke}
+.v29-fix-alt{fill:#15171a;stroke:#8be3fa;stroke-width:2.4;vector-effect:non-scaling-stroke}
+.v29-fix-label-main,.v29-fix-label-alt{font-weight:850;paint-order:stroke;stroke:#15171a;stroke-width:3;stroke-linejoin:round}
+.v29-fix-label-main{fill:#ffc2f5}.v29-fix-label-alt{fill:#bdefff}
 @media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
 <script src="./v25-route.js"></script>
