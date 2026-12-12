@@ -1,5 +1,5 @@
-const CACHE='flightdeck-ipad-v21-smart-proc-routing';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json'];
+const CACHE='flightdeck-ipad-v22-g1000-routing';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json','./v22-route.js','./v22-airport.js','./v22-navlog.js'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{const cache=await caches.open(CACHE);try{await cache.addAll(CORE.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})));}catch(e){await caches.delete(CACHE);throw e;}await self.skipWaiting();})());
 });

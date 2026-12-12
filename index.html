@@ -1133,8 +1133,8 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v21 SMART PROC ROUTING';
-  const CACHE='flightdeck-ipad-v21-smart-proc-routing';
+  const VERSION='v22 G1000 ROUTING';
+  const CACHE='flightdeck-ipad-v22-g1000-routing';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
@@ -1491,4 +1491,25 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 </script>
 <!-- V21 SMART PROCEDURE ROUTING END -->
 
+<!-- V22 EXTERNAL START -->
+
+<style id="v22-g1000-style">
+.proc-plate-layer{opacity:.52!important;filter:hue-rotate(245deg) saturate(1.8) brightness(.92)}
+.v22-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.v22-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v22-alt-casing{fill:none;stroke:#10171a;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.v22-alt{fill:none;stroke:#57cbe8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v22-join{fill:none;stroke:#efa274;stroke-width:3;stroke-dasharray:10 7;vector-effect:non-scaling-stroke}
+.v22-node{fill:#15171a;stroke:#f3f4f4;stroke-width:2.1;vector-effect:non-scaling-stroke}
+.v22-node.proc{fill:#3b113b;stroke:#f3a5ed;stroke-width:2.7}
+.v22-node.airport{fill:#15171a;stroke:#ffb489;stroke-width:3}
+.v22-label{font-weight:850;fill:#f4f5f5;paint-order:stroke;stroke:#15171a;stroke-width:3.3;stroke-linejoin:round}
+.v22-label.proc{fill:#ffc2f5}.v22-label.airport{fill:#ffc29b}
+.navlog-total{position:sticky;bottom:0;z-index:6}
+.navlog-total td,.navlog-total td:first-child{position:static!important;left:auto!important;z-index:auto!important;background:#181b1e!important;color:#f4c7a8!important;border-top:2px solid #e6a174!important;font-weight:900!important}
+</style>
+<script src="./v22-route.js"></script>
+<script src="./v22-airport.js"></script>
+<script src="./v22-navlog.js"></script>
+<!-- V22 EXTERNAL END -->
 </body></html>
