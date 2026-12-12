@@ -1133,7 +1133,7 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v24 PLATE VECTOR ROUTING';
+  const VERSION='v25 EXACT PROCEDURE';
   const CACHE='flightdeck-ipad-v23-procedure-overlay';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
@@ -1494,7 +1494,7 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 
 
 <!-- V24 EXTERNAL START -->
-<style id="v24-style">
+<style id="v25-style">
 .proc-plate-layer{opacity:.34!important;filter:none!important;mix-blend-mode:multiply!important}
 .v24-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
 .v24-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
@@ -1514,9 +1514,16 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 .runway-dist-table th,.runway-dist-table td{white-space:nowrap}
 .navlog-total{position:sticky;bottom:0;z-index:6}
 .navlog-total td,.navlog-total td:first-child{position:static!important;left:auto!important;z-index:auto!important;background:#181b1e!important;color:#f4c7a8!important;border-top:2px solid #e6a174!important;font-weight:900!important}
+
+.v25-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
+.v25-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v25-alt-casing{fill:none;stroke:#11191c;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.v25-alt{fill:none;stroke:#55c9e8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v25-proc-main{fill:none;stroke:#df00d7;stroke-width:4.9;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v25-proc-alt{fill:none;stroke:#55c9e8;stroke-width:4.1;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
-<script src="./v24-route.js"></script>
+<script src="./v25-route.js"></script>
 <script src="./v24-airport.js"></script>
 <script src="./v24-navlog.js"></script>
 <!-- V24 EXTERNAL END -->
