@@ -1133,7 +1133,7 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v23 PROCEDURE OVERLAY';
+  const VERSION='v24 PLATE VECTOR ROUTING';
   const CACHE='flightdeck-ipad-v23-procedure-overlay';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
@@ -1492,20 +1492,18 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 <!-- V21 SMART PROCEDURE ROUTING END -->
 
 
-<!-- V23 EXTERNAL START -->
 
-<style id="v23-style">
-/* Terminal procedures come from the georeferenced plate overlay; no synthetic procedure curves. */
-.proc-plate-layer{opacity:.43!important;filter:none!important;mix-blend-mode:multiply!important}
-.v23-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
-.v23-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.v23-alt-casing{fill:none;stroke:#11191c;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
-.v23-alt{fill:none;stroke:#55c9e8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.v23-node{fill:#15171a;stroke:#f3f4f4;stroke-width:2.1;vector-effect:non-scaling-stroke}
-.v23-node.transition{fill:#451044;stroke:#f3a5ed;stroke-width:2.8}
-.v23-airport{fill:#15171a;stroke:#ffb489;stroke-width:3;vector-effect:non-scaling-stroke}
-.v23-label{font-weight:850;fill:#f4f5f5;paint-order:stroke;stroke:#15171a;stroke-width:3.3;stroke-linejoin:round}
-.v23-label.transition{fill:#ffc2f5}.v23-label.airport{fill:#ffc29b}
+<!-- V24 EXTERNAL START -->
+<style id="v24-style">
+.proc-plate-layer{opacity:.34!important;filter:none!important;mix-blend-mode:multiply!important}
+.v24-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
+.v24-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v24-alt-casing{fill:none;stroke:#11191c;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.v24-alt{fill:none;stroke:#55c9e8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v24-proc-main{fill:none;stroke:#df00d7;stroke-width:4.8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v24-proc-alt{fill:none;stroke:#55c9e8;stroke-width:4.1;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v24-proc-node{fill:#451044;stroke:#f3a5ed;stroke-width:2.6;vector-effect:non-scaling-stroke}
+.v24-proc-label{font-weight:850;fill:#ffc2f5;paint-order:stroke;stroke:#15171a;stroke-width:3.2;stroke-linejoin:round}
 .v23-airport-section{margin:12px 0;padding-top:10px;border-top:1px solid #444a50}
 .v23-airport-section h4{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.055em;color:#e9aa7f}
 .v23-freq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -1518,8 +1516,8 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 .navlog-total td,.navlog-total td:first-child{position:static!important;left:auto!important;z-index:auto!important;background:#181b1e!important;color:#f4c7a8!important;border-top:2px solid #e6a174!important;font-weight:900!important}
 @media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
-<script src="./v23-route.js"></script>
-<script src="./v23-airport.js"></script>
-<script src="./v23-navlog.js"></script>
-<!-- V23 EXTERNAL END -->
+<script src="./v24-route.js"></script>
+<script src="./v24-airport.js"></script>
+<script src="./v24-navlog.js"></script>
+<!-- V24 EXTERNAL END -->
 </body></html>
