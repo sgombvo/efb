@@ -221,8 +221,8 @@ input,select{background:#1c1f23;border-color:#474d53;color:#f6f3ef}.panel,.navlo
    <div class="phase-card"><strong>CLB</strong><div class="field"><label>GS kt</label><input id="perfClimbSpeed" type="number" min="20" max="500" onchange="savePerformanceFromUI()"></div><div class="field"><label>Fuel/h</label><input id="perfClimbFuel" type="number" min="0" step="0.1" onchange="savePerformanceFromUI()"></div></div>
    <div class="phase-card"><strong>CRZ</strong><div class="field"><label>GS kt</label><input id="perfCruiseSpeed" type="number" min="20" max="600" onchange="savePerformanceFromUI()"></div><div class="field"><label>Fuel/h</label><input id="perfCruiseFuel" type="number" min="0" step="0.1" onchange="savePerformanceFromUI()"></div></div>
    <div class="phase-card"><strong>DES</strong><div class="field"><label>GS kt</label><input id="perfDescentSpeed" type="number" min="20" max="600" onchange="savePerformanceFromUI()"></div><div class="field"><label>Fuel/h</label><input id="perfDescentFuel" type="number" min="0" step="0.1" onchange="savePerformanceFromUI()"></div></div>
-   <div class="notice">Le prestazioni vengono usate automaticamente per CLB/CRZ/DES. La colonna PHASE non viene mostrata nel NAVLOG.</div>
-   <div class="map-actions"><button onclick="page('map')">← MAP</button><button onclick="navResetActuals()">Reset actual</button></div>
+   
+   
   </aside>
   <div class="navlog-main">
    <div class="navlog-tabs"><button id="navMainTab" class="active" onclick="navSetMode('main')">MAIN NAVLOG</button><button id="navAltTab" onclick="navSetMode('alt')">ALTERNATE NAVLOG</button></div>
@@ -1133,8 +1133,8 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v20 MAP AIRWAY INFO';
-  const CACHE='flightdeck-ipad-v20-map-airway';
+  const VERSION='v21 SMART PROC ROUTING';
+  const CACHE='flightdeck-ipad-v21-smart-proc-routing';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
@@ -1187,4 +1187,308 @@ renderMapInspector=function(e){
   if(window.mapData)applyAirportOverrides(window.mapData);
 })();
 </script>
+
+<!-- V21 SMART PROCEDURE ROUTING START -->
+<style id="v21-smart-style">
+:root{--bg:#181a1d!important;--surface:#222529!important;--surface2:#2b2f33!important;--border:#444a50!important;--text:#f3eeea!important;--muted:#a8adb2!important;--accent:#e6a174!important;--blue:#d7834f!important}
+body{background:#181a1d!important;color:#f3eeea!important}
+header,.top-header{background:#202327!important;border-color:#444a50!important}
+button{background:#2b2f33!important;border-color:#50565c!important;color:#f1ece8!important}
+button:hover{border-color:#e6a174!important}
+button.primary,.primary{background:#b96337!important;border-color:#df9566!important;color:#fff8f2!important}
+nav button.active{color:#efb088!important;border-color:#efb088!important}
+.panel,.modal,.chart,.stat,.airportbox,.map-group,.navlog-main{background:#222529!important;border-color:#444a50!important}
+.panel h2,.airporthead,.plan-topbar,.plan-bottombar,.check-head,.navlog-top,.map-panel-head,.map-toolbar{background:#292d31!important;border-color:#444a50!important}
+input,select,textarea,.check-controls select,.check-controls input,.check-controls textarea,.check-editor textarea,.check-editor input{background:#1b1e22!important;border-color:#4b5056!important;color:#f2ece7!important}
+input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
+.upload{background:#202327!important;border-color:#555b61!important}.upload.drag{background:#322820!important;border-color:#e6a174!important}
+.tag,.offline-badge{background:#3a312b!important;color:#f0c2a2!important}
+.filters button.active,.mode-tabs #normalTab[aria-pressed="true"],.plan-chart-open.selected{background:#6b422d!important;border-color:#e6a174!important;color:#fff2e9!important}
+.plan-sidebar,.check-pane,.map-panel,.navlog-side{background:#202327!important;border-color:#444a50!important}
+.plan-stage,.map-stage{background:#181a1d!important}
+.check-controls,.check-foot,.check-item{border-color:#41464b!important}
+.check-progress{background:#33373b!important}.check-progress div{background:#e6a174!important}
+.check-item input{accent-color:#e6a174!important}.check-item.done span{color:#b79d8d!important}
+#checkToggle[aria-expanded=true]{border-color:#e6a174!important;color:#efb088!important}
+.route-chip{background:#303438!important;border-color:#50565c!important}
+.route-chip.proc{border-color:#d98957!important;color:#f4c7a8!important}
+.entity-kind{color:#e6a174!important}.entity-kv b,.airway-stat b{color:#e9aa7f!important}
+.entity-link{background:#292d31!important;border-color:#4a4f54!important;color:#efb088!important}
+.online-pill{color:#e6a174!important}
+.notice,.source-warning{background:#2a2522!important;border-color:#5a473b!important;color:#d9c0af!important}
+.toast{background:#302923!important;border-color:#76513b!important;color:#f5e8df!important}
+.progress{background:#33373b!important}.progress div{background:#e6a174!important}
+.map-legend{background:#25272af2!important;border-color:#555b61!important;color:#f4efeb!important}
+.proc-plate-layer{opacity:.64!important;mix-blend-mode:multiply}
+.proc-fix{fill:#fff4ea!important;stroke:#e9935d!important;stroke-width:2.8!important}
+.proc-fix-label{fill:#7f4020!important;stroke:#fff9f3!important}
+.route-connector{fill:none;stroke:#dc8d5c;stroke-width:3.2;stroke-dasharray:11 7;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.proc-transition-ring{fill:#fff6ef;stroke:#e88750;stroke-width:4;vector-effect:non-scaling-stroke}
+.airport-info-grid{display:grid;grid-template-columns:104px minmax(0,1fr);gap:7px 10px;margin:10px 0;font-size:12px}
+.airport-info-grid b{color:#e9aa7f}.airport-info-grid span{color:#eee8e3;min-width:0;overflow-wrap:anywhere}
+.runway-dist-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11px}
+.runway-dist-table th,.runway-dist-table td{border-bottom:1px solid #444a50;padding:5px 4px;text-align:right}
+.runway-dist-table th:first-child,.runway-dist-table td:first-child{text-align:left}
+.runway-dist-table th{color:#e9aa7f;font-weight:800}
+.airport-info-note{font-size:10px;color:#a9adb2;line-height:1.35;margin-top:8px}
+.map-sheet.v21-pinching{will-change:transform;transition:none!important}
+.navlog-table{background:#262a2e!important;color:#f0ece8!important}
+.navlog-table th{background:#1f2225!important;color:#f3c3a2!important;border-color:#555b61!important}
+.navlog-table td{background:#2b2f33!important;color:#f0ece8!important;border-color:#555b61!important}
+.navlog-table td:first-child{background:#303438!important;color:#f4c7a8!important}
+.navlog-table input,.navlog-table select{background:#1d2023!important;color:#f2ece7!important;border-color:#5a6066!important}
+.navlog-sub{color:#b7aba2!important}.navlog-total td{background:#1c1f22!important;color:#f4c7a8!important}
+</style>
+<script id="v21-smart-script">
+(function(){
+  var V21_JOIN_MAX_NM=22;
+  var v21AirportInfoCache=new Map();
+
+  function v21BaseFix(name){
+    var n=String(name||"").toUpperCase().replace(/\s+/g,"");
+    var m=n.match(/^([A-Z]{3,8}?)(\d{1,2}[A-Z])$/);
+    return m?m[1]:(typeof v19ProcBase==="function"?v19ProcBase(n):n.replace(/\d{1,2}[A-Z]$/,""));
+  }
+  function v21Overlay(procName,kind,airportCode){
+    if(!procName)return null;
+    return (v19ProcOverlays||[]).find(function(o){return o.procName===procName&&(!kind||o.kind===kind)&&(!airportCode||o.airportCode===airportCode);})
+      ||(v19ProcOverlays||[]).find(function(o){return o.procName===procName;})||null;
+  }
+  function v21PointNode(p,phase,procName){
+    if(!p)return null;
+    var c=(Number.isFinite(p.lat)&&Number.isFinite(p.lon))?{lat:p.lat,lon:p.lon}:entityCoords(p);
+    return {label:p.label||"PROC",type:"proc-point",lat:c.lat,lon:c.lon,x:p.x,y:p.y,name:(phase||"PROC")+" "+(procName||""),procName:procName||"",terminalPhase:phase||"PROC",estimated:!!p.estimated};
+  }
+  function v21Transition(procName,kind,airportCode){
+    if(!procName)return null;
+    var ov=v21Overlay(procName,kind,airportCode),base=v21BaseFix(procName),p=null;
+    if(ov&&Array.isArray(ov.points))p=ov.points.find(function(x){return x.label===base;})||null;
+    if(!p&&mapData)p=mapData.entities.find(function(x){return x.type==="point"&&x.label===base;})||null;
+    if(!p&&ov&&Array.isArray(ov.points)&&ov.points.length){
+      var apt=airportEntity(airportCode),A=apt?normalizeEntity(apt):null,best=null,bd=-1;
+      for(var i=0;i<ov.points.length;i++){var q=ov.points[i],d=A?nmBetween(A,q):NaN;if(Number.isFinite(d)&&d>bd){bd=d;best=q;}}
+      p=best||ov.points[0];
+    }
+    return p?v21PointNode(p,kind,procName):null;
+  }
+  async function v21EnrichOverlays(){
+    var specs=[["sid",mapPlan.sid,"SID",mapPlan.dep],["star",mapPlan.star,"STAR",mapPlan.dest],["altSid",mapPlan.altSid,"SID",mapPlan.dest],["altStar",mapPlan.altStar,"STAR",mapPlan.altn]];
+    for(var i=0;i<specs.length;i++){
+      var slot=specs[i][0],name=specs[i][1],kind=specs[i][2],airport=specs[i][3];
+      if(!name)continue;
+      var ov=v21Overlay(name,kind,airport),choice=(v19ProcChoices[slot]||[]).find(function(x){return x.name===name;});
+      if(!ov)continue;
+      var base=v21BaseFix(name),allowed=[],txt=choice&&choice.chart?await chartPageText(choice.chart):"";
+      var labels=new Set((ov.points||[]).map(function(p){return p.label;}));
+      if(txt){
+        var compact=txt.replace(/\s+/g,""),needle=String(name).toUpperCase().replace(/\s+/g,""),pos=compact.indexOf(needle);
+        var rough=pos>=0?Math.round(pos*Math.max(1,txt.length)/Math.max(1,compact.length)):txt.indexOf(base);
+        if(rough<0)rough=Math.floor(txt.length/2);
+        var win=txt.slice(Math.max(0,rough-1200),Math.min(txt.length,rough+2200)),re=/\b([A-Z]{5})\b/g,m;
+        while((m=re.exec(win))){if(labels.has(m[1])&&allowed.indexOf(m[1])<0)allowed.push(m[1]);}
+      }
+      if(allowed.indexOf(base)<0&&labels.has(base))allowed.push(base);
+      var apt=airportEntity(airport),A=apt?normalizeEntity(apt):null;
+      allowed.sort(function(a,b){
+        if(!A)return 0;
+        var pa=(ov.points||[]).find(function(x){return x.label===a;}),pb=(ov.points||[]).find(function(x){return x.label===b;});
+        var da=pa?nmBetween(A,pa):0,db=pb?nmBetween(A,pb):0;
+        return kind==="STAR"?db-da:da-db;
+      });
+      ov.routeFixes=allowed;ov.transitionLabel=base;
+      var focus=[];if(apt)focus.push({x:apt.x,y:apt.y});
+      allowed.forEach(function(l){var p=(ov.points||[]).find(function(x){return x.label===l;});if(p)focus.push(p);});
+      var tr=(ov.points||[]).find(function(x){return x.label===base;});if(tr)focus.push(tr);
+      if(focus.length>=2){
+        var xs=focus.map(function(p){return p.x;}),ys=focus.map(function(p){return p.y;});
+        var minx=Math.min.apply(null,xs),maxx=Math.max.apply(null,xs),miny=Math.min.apply(null,ys),maxy=Math.max.apply(null,ys);
+        var margin=Math.max(110,Math.max(maxx-minx,maxy-miny)*.42);
+        ov.focusBox={x:minx-margin,y:miny-margin,w:(maxx-minx)+margin*2,h:(maxy-miny)+margin*2};
+      }else ov.focusBox=null;
+    }
+    var allowedMap=new Map();
+    (v19ProcOverlays||[]).forEach(function(ov){if(ov.routeFixes&&ov.routeFixes.length)allowedMap.set(ov.procName,new Set(ov.routeFixes.concat([ov.transitionLabel])));});
+    if(allowedMap.size)v19ProcPoints=(v19ProcPoints||[]).filter(function(p){var a=allowedMap.get(p.procName);return !a||a.has(p.label);});
+  }
+  function v21ExactJoin(procName,kind,airportCode){
+    if(!procName)return null;
+    var base=v21BaseFix(procName);
+    if(mapGraph&&mapGraph.points.has(base))return {label:base,d:0,estimated:false};
+    var ov=v21Overlay(procName,kind,airportCode),apt=airportEntity(airportCode),A=apt?normalizeEntity(apt):null,cands=[];
+    if(ov){
+      var use=(ov.routeFixes&&ov.routeFixes.length?ov.routeFixes:(ov.points||[]).map(function(p){return p.label;}));
+      use.forEach(function(l){
+        if(!mapGraph.points.has(l))return;
+        var p=(ov.points||[]).find(function(x){return x.label===l;})||mapGraph.points.get(l),d=A?nmBetween(A,p):0;
+        cands.push({label:l,d:Number.isFinite(d)?d:0,estimated:false});
+      });
+    }
+    if(cands.length){cands.sort(function(a,b){return b.d-a.d;});return cands[0];}
+    var tr=v21Transition(procName,kind,airportCode);if(!tr)return null;
+    var best=null,bd=V21_JOIN_MAX_NM;
+    for(const p of mapGraph.points.values()){var d=nmBetween(tr,normalizeEntity(p));if(Number.isFinite(d)&&d<bd){bd=d;best=p.label;}}
+    return best?{label:best,d:bd,estimated:true}:null;
+  }
+  function v21SmartShortest(start,end){
+    if(!mapGraph||!mapGraph.points.has(start)||!mapGraph.points.has(end))return null;
+    var pq=[{node:start,awy:"",cost:0,key:start+"|"}],dist=new Map([[start+"|",0]]),prev=new Map(),bestEnd=null;
+    while(pq.length){
+      pq.sort(function(a,b){return a.cost-b.cost;});var cur=pq.shift();if(cur.cost!==dist.get(cur.key))continue;
+      if(cur.node===end){bestEnd=cur;break;}
+      var edges=mapGraph.graph.get(cur.node)||[];
+      for(var i=0;i<edges.length;i++){
+        var e=edges[i],awy=e.airway||"",change=(cur.awy&&awy&&cur.awy!==awy)?9:0,mea=Number(e.minFL)||0;
+        var step=e.d+change+Math.max(0,mea-180)*.015,key=e.to+"|"+awy,nc=cur.cost+step;
+        if(nc<(dist.get(key)==null?Infinity:dist.get(key))){dist.set(key,nc);prev.set(key,{from:cur.key,edge:e,node:cur.node});pq.push({node:e.to,awy:awy,cost:nc,key:key});}
+      }
+    }
+    if(!bestEnd)return null;
+    var nodes=[bestEnd.node],edgesOut=[],key=bestEnd.key;
+    while(!(key.startsWith(start+"|")&&nodes[0]===start)){
+      var pr=prev.get(key);if(!pr)break;edgesOut.unshift(pr.edge);nodes.unshift(pr.node);key=pr.from;
+    }
+    if(nodes[0]!==start)return null;
+    return {nodes:nodes,edges:edgesOut,distance:edgesOut.reduce(function(a,e){return a+(e.d||0);},0),cost:bestEnd.cost};
+  }
+  function v21GraphNode(label,edge){var n=routeRef(label,"point");if(!n)return null;if(edge){n.via=edge.airway||"";n.minFL=edge.minFL||null;}return n;}
+  buildRouteFromGraph=function(depCode,destCode,startProc,endProc){
+    var dep=airportEntity(depCode),dest=airportEntity(destCode);
+    if(!dep||!dest)return {error:(!dep?depCode:destCode)+" non è disponibile come aeroporto sulla carta ENR"};
+    var depNode=routeRef(depCode,"airport"),destNode=routeRef(destCode,"airport");
+    var startT=startProc?v21Transition(startProc,"SID",depCode):null,endT=endProc?v21Transition(endProc,"STAR",destCode):null;
+    var sj=startProc?v21ExactJoin(startProc,"SID",depCode):null,ej=endProc?v21ExactJoin(endProc,"STAR",destCode):null;
+    if(startProc&&!startT)return {error:"Non riesco a georiferire la SID "+startProc+" dalla plate"};
+    if(endProc&&!endT)return {error:"Non riesco a georiferire la STAR "+endProc+" dalla plate"};
+    if(startProc&&!sj)return {error:"SID "+startProc+": nessun fix comune con la rete ENR e nessun join sicuro entro "+V21_JOIN_MAX_NM+" NM"};
+    if(endProc&&!ej)return {error:"STAR "+endProc+": nessun fix comune con la rete ENR e nessun join sicuro entro "+V21_JOIN_MAX_NM+" NM"};
+    var sf=sj?sj.label:nearestPointToEntity(dep,60),ef=ej?ej.label:nearestPointToEntity(dest,60);
+    if(!sf||!ef)return {error:"Non trovo fix di ingresso/uscita per la rete ATS"};
+    var r=v21SmartShortest(sf,ef);if(!r)return {error:"Nessuna connessione ATS coerente tra "+sf+" e "+ef};
+    var out=[depNode];
+    if(startT){startT.via=startProc;startT.joinLabel=sf;startT.joinEstimated=!!sj.estimated;out.push(startT);}
+    for(var i=0;i<r.nodes.length;i++){
+      var lab=r.nodes[i];if(startT&&i===0&&lab===startT.label)continue;if(endT&&i===r.nodes.length-1&&lab===endT.label)continue;
+      var edge=i>0?r.edges[i-1]:null,n=v21GraphNode(lab,edge);if(n)out.push(n);
+    }
+    if(endT){endT.via=endProc;endT.joinLabel=ef;endT.joinEstimated=!!ej.estimated;out.push(endT);}
+    out.push(destNode);
+    var route=[];out.forEach(function(n){if(!n)return;var p=route[route.length-1];if(p&&p.label===n.label){if(n.terminalPhase)route[route.length-1]=n;return;}route.push(n);});
+    return {route:route,meta:{sidJoin:sf,starJoin:ef,sidEstimated:!!(sj&&sj.estimated),starEstimated:!!(ej&&ej.estimated)}};
+  };
+
+  var v21OldRefresh=v19RefreshProcedureOverlays;
+  v19RefreshProcedureOverlays=async function(){await v21OldRefresh();await v21EnrichOverlays();renderMapOverlay();};
+
+  function v21DecorateOverlay(){
+    var svg=document.getElementById("mapOverlay");if(!svg||!mapData)return;
+    var ns="http://www.w3.org/2000/svg",images=Array.from(svg.querySelectorAll("image.proc-plate-layer")),ovs=(v19ProcOverlays||[]).filter(function(o){return !!o.image;});
+    if(images.length){
+      var defs=document.createElementNS(ns,"defs");svg.insertBefore(defs,svg.firstChild);
+      images.forEach(function(img,i){
+        var ov=ovs[i],b=ov&&ov.focusBox;if(!b)return;
+        var id="v21clip"+i+"_"+Math.abs(String(ov.procName||"p").split("").reduce(function(a,c){return ((a<<5)-a+c.charCodeAt(0))|0;},0));
+        var cp=document.createElementNS(ns,"clipPath");cp.setAttribute("id",id);cp.setAttribute("clipPathUnits","userSpaceOnUse");
+        var rect=document.createElementNS(ns,"rect");rect.setAttribute("x",b.x);rect.setAttribute("y",b.y);rect.setAttribute("width",b.w);rect.setAttribute("height",b.h);rect.setAttribute("rx","55");
+        cp.appendChild(rect);defs.appendChild(cp);img.setAttribute("clip-path","url(#"+id+")");
+      });
+    }
+    function addRouteDecor(route){
+      for(var i=0;i<route.length;i++){
+        var n=route[i];if(!n||!n.terminalPhase||!Number.isFinite(n.x)||!Number.isFinite(n.y))continue;
+        var c=document.createElementNS(ns,"circle");c.setAttribute("class","proc-transition-ring");c.setAttribute("cx",n.x);c.setAttribute("cy",n.y);c.setAttribute("r",Math.max(4,13/Math.max(.7,mapZoom)));svg.appendChild(c);
+        if(n.joinEstimated&&n.joinLabel){var j=entityByLabel(n.joinLabel,"point");if(j){var p=document.createElementNS(ns,"path");p.setAttribute("class","route-connector");p.setAttribute("d","M "+n.x+" "+n.y+" L "+j.x+" "+j.y);svg.appendChild(p);}}
+      }
+    }
+    addRouteDecor(mapRoute||[]);addRouteDecor(mapAltRoute||[]);
+  }
+  var v21OldRenderOverlay=renderMapOverlay;
+  renderMapOverlay=function(){v21OldRenderOverlay();v21DecorateOverlay();};
+
+  function v21AirportLabel(s){var u=String(s||"").toUpperCase();if(u==="TOWER")return"TWR";if(u==="GROUND")return"GND";if(u==="APPROACH")return"APP";if(u==="INFORMATION")return"INFO";if(u==="DELIVERY")return"DEL";return u;}
+  async function v21AirportInfo(icao){
+    if(v21AirportInfoCache.has(icao))return v21AirportInfoCache.get(icao);
+    var local=charts.filter(function(c){return c.airport===icao;}),texts=[];
+    for(var i=0;i<local.length;i++){var t=await chartPageText(local[i]);if(t)texts.push(t);}
+    var all=texts.join(" \n "),elev=null,ep=[/\b(?:AERODROME|AD)\s+ELEV(?:ATION)?\s*[:\-]?\s*(\d{1,5})\s*(?:FT|FEET)?\b/i,/\bELEV(?:ATION)?\s*[:\-]?\s*(\d{1,5})\s*(?:FT|FEET)\b/i];
+    for(var e=0;e<ep.length&&!elev;e++){var mm=all.match(ep[e]);if(mm)elev=mm[1]+" ft";}
+    var freqs=[],seen=new Set(),fr=/\b(ATIS|TWR|TOWER|GND|GROUND|APP|APPROACH|AFIS|INFO|INFORMATION|DEL|DELIVERY|RADAR)\b[\sA-Z\/-]{0,28}?((?:11[89]|12\d|13[0-6])\.\d{2,3})\b/gi,m;
+    while((m=fr.exec(all))&&freqs.length<10){var lab=v21AirportLabel(m[1]),k=lab+" "+m[2];if(!seen.has(k)){seen.add(k);freqs.push(k);}}
+    var rev=/\b((?:11[89]|12\d|13[0-6])\.\d{2,3})\b[\sA-Z\/-]{0,22}?\b(ATIS|TWR|TOWER|GND|GROUND|APP|APPROACH|AFIS|INFO|INFORMATION|DEL|DELIVERY|RADAR)\b/gi;
+    while((m=rev.exec(all))&&freqs.length<10){var lab2=v21AirportLabel(m[2]),k2=lab2+" "+m[1];if(!seen.has(k2)){seen.add(k2);freqs.push(k2);}}
+    var runways=runwaysForAirport(icao),decl=[];
+    function valIn(win,key){var r=new RegExp("\\b"+key+"\\b\\s*(?:\\(M\\))?\\s*[:\\-]?\\s*(\\d{3,5})\\s*(?:M|METRES|METERS)?\\b","i"),x=win.match(r);return x?x[1]:null;}
+    runways.forEach(function(rwy){
+      var safe=rwy.replace(/[-\/\\^$*+?.()|[\]{}]/g,"\\</body>"),rx=new RegExp("(?:RWY|RUNWAY)\\s*"+safe+"\\b","ig"),hit,vals=null;
+      while((hit=rx.exec(all))){var win=all.slice(Math.max(0,hit.index-100),Math.min(all.length,hit.index+650)),tora=valIn(win,"TORA"),toda=valIn(win,"TODA"),lda=valIn(win,"LDA");if(tora||toda||lda){vals={rwy:rwy,tora:tora,toda:toda,lda:lda};break;}}
+      if(vals)decl.push(vals);
+    });
+    var out={elevation:elev||"—",freqs:freqs,declared:decl,runways:runways,plates:local.length};v21AirportInfoCache.set(icao,out);return out;
+  }
+  function v21AirportHtml(e,info){
+    var f=info.freqs.length?info.freqs.join(" · "):"—";
+    var dist=info.declared.length?'<table class="runway-dist-table"><thead><tr><th>RWY</th><th>TORA</th><th>TODA</th><th>LDA</th></tr></thead><tbody>'+info.declared.map(function(d){return"<tr><td>"+esc(d.rwy)+"</td><td>"+esc(d.tora||"—")+"</td><td>"+esc(d.toda||"—")+"</td><td>"+esc(d.lda||"—")+"</td></tr>";}).join("")+"</tbody></table>":'<div class="small muted">Distanze dichiarate non trovate nel testo delle plate locali.</div>';
+    return '<div class="entity-title">'+esc(e.label)+'</div><div style="font-weight:700">'+esc(e.name||"Aerodrome")+'</div><span class="entity-kind">AERODROME</span>'+
+      '<div class="airport-info-grid"><b>Elevation</b><span>'+esc(info.elevation)+'</span><b>Frequenze</b><span>'+esc(f)+'</span><b>Runways</b><span>'+esc(info.runways.join(" · ")||"—")+'</span><b>Local plates</b><span>'+info.plates+'</span></div>'+dist+
+      '<div class="map-actions"><button class="primary" onclick="mapSetAirport(\'dep\',\''+esc(e.label)+'\')">DEP</button><button class="primary" onclick="mapSetAirport(\'dest\',\''+esc(e.label)+'\')">DEST</button><button class="primary" onclick="mapSetAirport(\'altn\',\''+esc(e.label)+'\')">ALTN</button></div>'+
+      '<button class="entity-link" onclick="openAipOnline(\''+esc(e.label)+'\')"><span class="online-pill">● ONLINE</span> AIP Italia · ENAV ↗</button>'+
+      '<button class="entity-link" onclick="openNotamOnline(\''+esc(e.label)+'\')"><span class="online-pill">● ONLINE</span> NOTAM · Desk Aeronautico ↗</button>'+
+      '<div class="airport-info-note">Elevation, frequenze e TORA/TODA/LDA sono estratte automaticamente dalle plate locali quando il PDF espone testo leggibile. Verificare sempre AIP/NOTAM correnti per uso operativo.</div>';
+  }
+  var v21PrevInspector=renderMapInspector;
+  renderMapInspector=function(e){
+    if(e&&e.type==="airport"){
+      var box=document.getElementById("mapInspector");if(!box)return;
+      box.innerHTML='<div class="entity-title">'+esc(e.label)+'</div><span class="entity-kind">AERODROME</span><div class="small muted">Lettura dati aerodromo dalle plate…</div>';
+      v21AirportInfo(e.label).then(function(info){if(mapSelected&&mapSelected.label===e.label&&document.getElementById("mapInspector"))document.getElementById("mapInspector").innerHTML=v21AirportHtml(e,info);});
+      return;
+    }
+    return v21PrevInspector(e);
+  };
+
+  setupMapInteraction=function(){
+    var v=document.getElementById("mapViewport");if(!v||v.dataset.mapWiredV21==="1")return;
+    v.dataset.mapWiredV21="1";var down=null,pinch=null,raf=0,pendingScale=1;
+    v.addEventListener("scroll",function(){v19HideMapPdf();clearTimeout(v19MapScrollTimer);v19MapScrollTimer=setTimeout(function(){scheduleMapPdfRender(0);},110);},{passive:true});
+    v.addEventListener("pointerdown",function(e){if(e.pointerType==="touch"&&!e.isPrimary)return;down={x:e.clientX,y:e.clientY,t:Date.now()};},{passive:true});
+    v.addEventListener("pointercancel",function(){down=null;},{passive:true});
+    v.addEventListener("pointerup",function(e){if(!down)return;var d=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=Date.now()-down.t;down=null;if(d<14&&dt<850){var ent=nearestMapEntity(e.clientX,e.clientY);if(ent)selectMapEntity(ent);}},{passive:true});
+    v.addEventListener("touchstart",function(e){
+      if(e.touches.length!==2)return;v19HideMapPdf();
+      var a=e.touches[0],b=e.touches[1],sheet=document.getElementById("mapSheet"),vr=v.getBoundingClientRect(),sr=sheet.getBoundingClientRect(),cx=(a.clientX+b.clientX)/2,cy=(a.clientY+b.clientY)/2;
+      pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:mapZoom,nz:mapZoom,cx:cx,cy:cy,ox:(v.scrollLeft+cx-vr.left)/Math.max(1,sr.width),oy:(v.scrollTop+cy-vr.top)/Math.max(1,sr.height)};
+      sheet.classList.add("v21-pinching");sheet.style.transformOrigin=(pinch.ox*100)+"% "+(pinch.oy*100)+"%";
+    },{passive:true});
+    v.addEventListener("touchmove",function(e){
+      if(!pinch||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();
+      var a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);pinch.nz=Math.min(16,Math.max(.5,pinch.z*d/pinch.d));pendingScale=pinch.nz/pinch.z;
+      var zl=document.getElementById("mapZoomLabel");if(zl)zl.textContent=Math.round(pinch.nz*100)+"%";
+      if(!raf)raf=requestAnimationFrame(function(){raf=0;var sheet=document.getElementById("mapSheet");if(sheet)sheet.style.transform="scale("+pendingScale+")";});
+    },{passive:false});
+    function finishPinch(){
+      if(!pinch)return;var p=pinch;pinch=null;if(raf){cancelAnimationFrame(raf);raf=0;}
+      var sheet=document.getElementById("mapSheet");if(sheet){sheet.style.transform="";sheet.style.transformOrigin="top left";sheet.classList.remove("v21-pinching");}
+      mapZoom=p.nz;applyMapZoom({x:p.cx,y:p.cy},true);scheduleMapPdfRender(70);
+    }
+    v.addEventListener("touchend",function(e){if(pinch&&e.touches.length<2)finishPinch();},{passive:true});
+    v.addEventListener("touchcancel",finishPinch,{passive:true});
+  };
+
+  var v21OldEnter=enterMapPage;
+  enterMapPage=function(){v21OldEnter();setTimeout(function(){setupMapInteraction();},20);};
+  mapSuggestRoute=async function(){
+    syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dep||!mapPlan.dest)return toast("Inserisci DEP e DEST nei campi sopra");
+    await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dep,mapPlan.dest,mapPlan.sid,mapPlan.star);if(res.error)return toast(res.error);
+    mapRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();mapCenterRoute("main");
+    toast((res.meta&&((res.meta.sidEstimated)||(res.meta.starEstimated)))?"Route proposta · join tratteggiato = stimato, verificare AIP":"Route proposta · SID/STAR agganciate ai transition fix");
+    return true;
+  };
+  mapSuggestAlternate=async function(quiet){
+    syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dest||!mapPlan.altn){if(!quiet)toast("Inserisci DEST e ALTN");return false;}
+    await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dest,mapPlan.altn,mapPlan.altSid,mapPlan.altStar);if(res.error){if(!quiet)toast(res.error);return false;}
+    mapAltRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();if(!quiet){mapCenterRoute("alt");toast((res.meta&&((res.meta.sidEstimated)||(res.meta.starEstimated)))?"ALTN route · join tratteggiato = stimato":"ALTN route · SID/STAR agganciate ai transition fix");}return true;
+  };
+})();
+</script>
+<!-- V21 SMART PROCEDURE ROUTING END -->
+
 </body></html>
