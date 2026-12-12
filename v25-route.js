@@ -148,25 +148,39 @@
   function findRoutingRow(lines,procName,alias,vp){
     var pc=compact(procName),ac=alias.compact,best=null,bestScore=-Infinity;
     for(var i=0;i<lines.length;i++){
-      var l=lines[i],c=compact(l.text);if(c.indexOf(pc)<0&&c.indexOf(ac)<0)continue;
-      var score=0;if(l.y>vp.height*.68)score+=120;if(/ROUTING|SID|STAR/.test(l.up))score+=20;
-      score+=(l.text.match(/-/g)||[]).length*12;score+=(l.text.match(/\(/g)||[]).length*5;
-      if(c===pc||c===ac)score-=100;
-      if(score>bestScore){bestScore=score;best=l;}
+      var center=lines[i],c=compact(center.text);
+      if(c.indexOf(pc)<0&&c.indexOf(ac)<0)continue;
+      var parts=[];
+      for(var j=Math.max(0,i-1);j<=Math.min(lines.length-1,i+3);j++){
+        if(Math.abs(lines[j].y-center.y)<55)parts.push(lines[j].text);
+      }
+      var merged=parts.join(" ").replace(/\s+/g," ").trim();
+      var up=merged.toUpperCase(),mc=compact(merged),score=0;
+      if(center.y>vp.height*.62)score+=100;
+      if(/ROUTING|SID|STAR/.test(up))score+=25;
+      score+=(merged.match(/[-–—>]/g)||[]).length*14;
+      score+=(merged.match(/\(/g)||[]).length*4;
+      if(mc===pc||mc===ac)score-=100;
+      if(score>bestScore){
+        bestScore=score;
+        best={y:center.y,text:merged,up:up,parts:[]};
+      }
     }
     return best;
   }
   function routeSequence(row,alias,procName,items,vp){
     if(!row)return[];
-    var stops=new Set(["SID","STAR","RNAV","DEPARTURES","ARRIVALS","ROUTING","RWY","RUNWAY","MAX","MIN","TURN","TRACK","COURSE","CLIMB","ALT","TRANS","TRANSITION","JEPPESEN","ITALY","FL","FOLLOW"]);
-    var tokens=row.up.match(/\b[A-Z][A-Z0-9]{2,7}\b/g)||[],out=[],pc=compact(procName),ac=alias.compact;
+    var stops=new Set(["SID","STAR","RNAV","DEPARTURES","ARRIVALS","ROUTING","RWY","RUNWAY","MAX","MIN","TURN","TRACK","COURSE","CLIMB","ALT","TRANS","TRANSITION","JEPPESEN","ITALY","FL","FOLLOW","LEFT","RIGHT","DIRECT","THEN","INTERCEPT"]);
+    var tokens=String(row.up||"").match(/\b[A-Z][A-Z0-9]{2,7}\b/g)||[];
+    var out=[],pc=compact(procName),ac=alias.compact;
     tokens.forEach(function(tok){
       var c=compact(tok);
       if(c===pc||c===ac||c===compact(alias.longName)||stops.has(c))return;
       if(/^K\d+$/.test(c)||/^FL\d+$/.test(c)||/^M\d+$/.test(c)||/^\d/.test(c))return;
       if(c.length<3||c.length>6)return;
-      var occ=allOccurrences(items,c,vp),known=(mapData&&mapData.entities||[]).some(function(e){return e.label===c;});
-      if(!occ.length&&!known)return;
+      var onPlate=allOccurrences(items,c,vp).length>0;
+      var onEnr=!!(mapGraph&&mapGraph.points&&mapGraph.points.has(c));
+      if(!onPlate&&!onEnr)return;
       if(!out.length||out[out.length-1]!==c)out.push(c);
     });
     return out;
@@ -285,58 +299,46 @@
     }
     v19ProcPoints=newPoints;
   }
+  function isAirwayNode(label){
+    label=compact(label);
+    if(!label||!mapGraph||!mapGraph.points.has(label))return false;
+    var edges=mapGraph.graph&&mapGraph.graph.get(label);
+    return !!(edges&&edges.length);
+  }
+
   function transitionFor(procName,kind,airport){
     var ov=overlay(procName,kind,airport);
     if(!ov||!mapGraph)return null;
 
-    var data=ov.v25||{},alias=data.alias||{},seen=new Set(),candidates=[];
-    function add(label,source,score){
-      label=compact(label);
-      if(!label||seen.has(label))return;
-      seen.add(label);candidates.push({label:label,source:source,score:score});
+    var data=ov.v25||{};
+    var seq=(data.sequence||[]).map(compact).filter(Boolean);
+
+    // Fallbacks preserve the order already supplied by the selected plate.
+    if(!seq.length)seq=(ov.routeFixes||[]).map(compact).filter(Boolean);
+    if(!seq.length&&data.points){
+      seq=data.points.map(function(p){return compact(p&&p.label);}).filter(Boolean);
     }
 
-    // 1) The published long procedure name is normally the transition fix:
-    //    AMLON 1K [AMLO1K] -> AMLON.
-    add(alias.longName,"procedure-title",1000);
+    var seen=new Set();
+    seq=seq.filter(function(x){
+      if(!x||seen.has(x))return false;
+      seen.add(x);return true;
+    });
 
-    // 2) Use the published ROUTING sequence in operational direction.
-    var seq=(data.sequence||[]).slice();
     if(kind==="SID"){
-      for(var i=seq.length-1;i>=0;i--)add(seq[i],"routing",900-i);
-    }else{
-      for(var j=0;j<seq.length;j++)add(seq[j],"routing",900-j);
-    }
-
-    // 3) Existing plate parser hints are useful fallbacks.
-    var rf=(ov.routeFixes||[]).slice();
-    if(kind==="SID")rf.reverse();
-    rf.forEach(function(x,i){add(x,"plate-route-fix",760-i);});
-
-    // 4) Any fix explicitly present on the selected procedure plate AND ENR graph.
-    (data.points||[]).forEach(function(p){add(p&&p.label,"selected-procedure-point",700);});
-    (ov.points||[]).forEach(function(p){add(p&&p.label,"plate-point",620);});
-
-    candidates.sort(function(a,b){return b.score-a.score;});
-    for(var k=0;k<candidates.length;k++){
-      if(mapGraph.points.has(candidates[k].label))return candidates[k];
-    }
-
-    // Last safe fallback: match the long procedure name to one ENR fix by prefix.
-    var base=compact(alias.longName||procName.replace(/\d{1,2}[A-Z]$/,""));
-    if(base.length>=4){
-      var matches=[];
-      for(const label of mapGraph.points.keys()){
-        if(label===base||label.startsWith(base)||base.startsWith(label)){
-          var diff=Math.abs(label.length-base.length);
-          if(Math.min(label.length,base.length)>=4)matches.push({label:label,diff:diff});
-        }
+      // Last published SID point that is also connected to an airway.
+      for(var i=seq.length-1;i>=0;i--){
+        if(isAirwayNode(seq[i]))return {label:seq[i],source:"last-common-sid",index:i,sequence:seq};
       }
-      matches.sort(function(a,b){return a.diff-b.diff;});
-      if(matches.length===1||(matches.length>1&&matches[0].diff<matches[1].diff))return {label:matches[0].label,source:"unique-prefix",score:500};
+    }else{
+      // First published STAR point that is also connected to an airway.
+      for(var j=0;j<seq.length;j++){
+        if(isAirwayNode(seq[j]))return {label:seq[j],source:"first-common-star",index:j,sequence:seq};
+      }
     }
     return null;
   }
+
   function nearestGraphToAirport(airport,maxNm){
     if(!airport||!mapGraph)return null;var A=normalizeEntity(airport),best=null,bd=maxNm;for(const p of mapGraph.points.values()){var d=nmBetween(A,normalizeEntity(p));if(Number.isFinite(d)&&d<bd){bd=d;best=p.label;}}return best;
   }
@@ -357,10 +359,13 @@
     var starTransition=endProc?transitionFor(endProc,"STAR",destCode):null;
     var sf=sidTransition?sidTransition.label:nearestGraphToAirport(dep,60);
     var ef=starTransition?starTransition.label:nearestGraphToAirport(dest,60);
-    if(startProc&&!sidTransition)return{error:"SID "+startProc+": nessun transition fix affidabile trovato nella plate selezionata"};
-    if(endProc&&!starTransition)return{error:"STAR "+endProc+": nessun transition fix affidabile trovato nella plate selezionata"};
+
+    if(startProc&&!sidTransition)return{error:"SID "+startProc+": nessun punto della SID è anche un nodo di aerovia ENR"};
+    if(endProc&&!starTransition)return{error:"STAR "+endProc+": nessun punto della STAR è anche un nodo di aerovia ENR"};
     if(!sf||!ef)return{error:"Non trovo ingresso/uscita validi per la rete ATS"};
-    var er=shortest(sf,ef);if(!er)return{error:"Nessuna connessione ATS ricostruibile tra "+sf+" e "+ef};
+
+    var er=shortest(sf,ef);
+    if(!er)return{error:"Nessuna connessione ATS ricostruibile tra "+sf+" e "+ef};
     var route=[],d=routeRef(depCode,"airport");if(d){d.routeRole="departure-airport";route.push(d);}
     for(var i=0;i<er.nodes.length;i++){var n=routeNode(er.nodes[i],i>0?er.edges[i-1]:null);if(n)route.push(n);}
     var a=routeRef(destCode,"airport");if(a){a.routeRole="destination-airport";route.push(a);}return{route:route};
@@ -390,11 +395,11 @@
   mapSuggestRoute=async function(){
     syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dep||!mapPlan.dest)return toast("Inserisci DEP e DEST nei campi sopra");
     await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dep,mapPlan.dest,mapPlan.sid,mapPlan.star);if(res.error)return toast(res.error);
-    mapRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();mapCenterRoute("main");toast("Route v25 · solo la SID/STAR selezionata dalla riga ROUTING");return true;
+    mapRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();mapCenterRoute("main");toast("Route v27 · SID ultimo nodo aerovia → STAR primo nodo aerovia");return true;
   };
   mapSuggestAlternate=async function(quiet){
     syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dest||!mapPlan.altn){if(!quiet)toast("Inserisci DEST e ALTN");return false;}
     await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dest,mapPlan.altn,mapPlan.altSid,mapPlan.altStar);if(res.error){if(!quiet)toast(res.error);return false;}
-    mapAltRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();if(!quiet){mapCenterRoute("alt");toast("ALTN v25 · solo le procedure selezionate");}return true;
+    mapAltRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();if(!quiet){mapCenterRoute("alt");toast("ALTN v27 · nodi comuni procedura/aerovia");}return true;
   };
 })();
