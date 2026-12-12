@@ -1133,8 +1133,8 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v22 G1000 ROUTING';
-  const CACHE='flightdeck-ipad-v22-g1000-routing';
+  const VERSION='v23 PROCEDURE OVERLAY';
+  const CACHE='flightdeck-ipad-v23-procedure-overlay';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
@@ -1491,25 +1491,35 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 </script>
 <!-- V21 SMART PROCEDURE ROUTING END -->
 
-<!-- V22 EXTERNAL START -->
 
-<style id="v22-g1000-style">
-.proc-plate-layer{opacity:.52!important;filter:hue-rotate(245deg) saturate(1.8) brightness(.92)}
-.v22-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
-.v22-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.v22-alt-casing{fill:none;stroke:#10171a;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
-.v22-alt{fill:none;stroke:#57cbe8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.v22-join{fill:none;stroke:#efa274;stroke-width:3;stroke-dasharray:10 7;vector-effect:non-scaling-stroke}
-.v22-node{fill:#15171a;stroke:#f3f4f4;stroke-width:2.1;vector-effect:non-scaling-stroke}
-.v22-node.proc{fill:#3b113b;stroke:#f3a5ed;stroke-width:2.7}
-.v22-node.airport{fill:#15171a;stroke:#ffb489;stroke-width:3}
-.v22-label{font-weight:850;fill:#f4f5f5;paint-order:stroke;stroke:#15171a;stroke-width:3.3;stroke-linejoin:round}
-.v22-label.proc{fill:#ffc2f5}.v22-label.airport{fill:#ffc29b}
+<!-- V23 EXTERNAL START -->
+
+<style id="v23-style">
+/* Terminal procedures come from the georeferenced plate overlay; no synthetic procedure curves. */
+.proc-plate-layer{opacity:.43!important;filter:none!important;mix-blend-mode:multiply!important}
+.v23-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
+.v23-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v23-alt-casing{fill:none;stroke:#11191c;stroke-width:7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.v23-alt{fill:none;stroke:#55c9e8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v23-node{fill:#15171a;stroke:#f3f4f4;stroke-width:2.1;vector-effect:non-scaling-stroke}
+.v23-node.transition{fill:#451044;stroke:#f3a5ed;stroke-width:2.8}
+.v23-airport{fill:#15171a;stroke:#ffb489;stroke-width:3;vector-effect:non-scaling-stroke}
+.v23-label{font-weight:850;fill:#f4f5f5;paint-order:stroke;stroke:#15171a;stroke-width:3.3;stroke-linejoin:round}
+.v23-label.transition{fill:#ffc2f5}.v23-label.airport{fill:#ffc29b}
+.v23-airport-section{margin:12px 0;padding-top:10px;border-top:1px solid #444a50}
+.v23-airport-section h4{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.055em;color:#e9aa7f}
+.v23-freq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.v23-freq{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#1b1e22;border:1px solid #444a50;border-radius:7px;padding:6px 8px}
+.v23-freq span{font-size:10px;font-weight:800;color:#d9a17c;letter-spacing:.04em}
+.v23-freq b{font-size:12px;color:#f4efeb;font-variant-numeric:tabular-nums}
+.runway-dist-table{width:100%;table-layout:auto}
+.runway-dist-table th,.runway-dist-table td{white-space:nowrap}
 .navlog-total{position:sticky;bottom:0;z-index:6}
 .navlog-total td,.navlog-total td:first-child{position:static!important;left:auto!important;z-index:auto!important;background:#181b1e!important;color:#f4c7a8!important;border-top:2px solid #e6a174!important;font-weight:900!important}
+@media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
-<script src="./v22-route.js"></script>
-<script src="./v22-airport.js"></script>
-<script src="./v22-navlog.js"></script>
-<!-- V22 EXTERNAL END -->
+<script src="./v23-route.js"></script>
+<script src="./v23-airport.js"></script>
+<script src="./v23-navlog.js"></script>
+<!-- V23 EXTERNAL END -->
 </body></html>
