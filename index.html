@@ -123,6 +123,32 @@ input,select{background:#1c1f23;border-color:#474d53;color:#f6f3ef}.panel,.navlo
 .plan-workspace{background:#17191c;border-color:#3d4247}.plan-sidebar{background:#202327;border-color:#3d4247}.plan-sidebar-head,.plan-topbar,.plan-bottombar{background:#272b2f;border-color:#41464b}.airportbox{border-color:#44494f}.airporthead{background:#2d3135}.airportbody{background:#202327}.cat strong{color:#d7b69e}.plan-viewer{background:#24272b}.viewer-placeholder{color:#9ba1a7}.plan-chart-open{background:#292d31;border-color:#454a50}.plan-chart-open:hover{border-color:#efa36f;background:#312d2a}
 .check-pane{background:#202327;border-left-color:#41464b}.check-head{background:#292d31;border-color:#41464b}.check-controls{background:#222529;border-color:#41464b}.check-controls select,.check-controls input,.check-controls textarea,.check-editor textarea{background:#1b1e22;border-color:#474d53}.check-items{background:#1f2226}.check-item{border-color:#3b4045}.check-item:hover{background:#282c30}.check-progress{background:#3b3f44}.check-progress div{background:#efa36f}.check-item input{accent-color:#efa36f}.check-item.done span{color:#9c8b7f}.check-note{color:#edbd99;border-color:#3f4449}.mode-tabs #normalTab[aria-pressed="true"]{background:#8c644a;border-color:#d3976f}.mode-tabs #normalTab{color:#e4c4ad}.mode-tabs #emergencyTab[aria-pressed="true"]{background:#873a43;border-color:#d27179}.check-pane.emergency-mode .check-head{border-bottom-color:#c75b65}.check-foot{background:#1b1e22;color:#969ca2;border-color:#3b4045}
 .map-workspace{background:#17191c;border-color:#3f4449}.map-panel,.navlog-side{background:#202327}.map-panel-head,.map-toolbar{background:#272b2f}.map-group{background:#24272b;border-color:#42474d}.map-group h3{color:#eab48e}.route-chip{background:#303438;border-color:#50555b}.map-viewport{background:#b8b8b5}.map-sheet{position:relative;aspect-ratio:2835/4008}.map-sheet img{display:block;width:100%;height:auto;opacity:.72}.map-pdf-canvas{position:absolute;z-index:1;pointer-events:none;display:block}.map-overlay{z-index:2}.map-legend{z-index:3;background:#25272ae8;color:#f2ebe5;border-color:#555a60}.airport-pin{fill:#fff5ed;stroke:#d77d48}.airport-label{fill:#4c2b19;stroke:#fff8f2}.selected-label{fill:#9d4c20}.navlog-tabs{background:#202327}.navlog-top{background:#292d31}.navlog-main{border-color:#41464b}.navlog-table th{background:#24272b}.navlog-total td{background:#24272b!important}
+</style><style>
+/* v19 - stable vector MAP, procedure overlays, orange star palette */
+.map-sheet img{opacity:1!important}
+.map-pdf-canvas{opacity:0;transition:opacity .08s linear;will-change:opacity}
+.map-pdf-canvas.ready{opacity:1}
+.proc-plate-layer{pointer-events:none;opacity:.46;mix-blend-mode:multiply}
+.proc-fix{fill:#fff4ea;stroke:#e9935d;stroke-width:2.4;vector-effect:non-scaling-stroke}
+.proc-fix-label{fill:#8c431f;font-weight:900;paint-order:stroke;stroke:#fff8f1;stroke-width:2.4;stroke-linejoin:round}
+.plan-star,.mark-btn,#activeMarkBtn{background:#2b2e31;color:#c9b8aa;border-color:#555a60;font-weight:800}
+.plan-star.marked,.mark-btn.marked,#activeMarkBtn.marked{color:#ffd2b4;border-color:#e3a06f;background:#593a2a;box-shadow:inset 0 0 0 1px #704832}
+.plan-markedbar button.active{background:#593a2a!important;border-color:#e3a06f!important;color:#ffd2b4!important}
+.plan-marked-quick{border-color:#76503a!important;background:#302a27!important}
+.plan-marked-quick h3{color:#f2b88e!important}
+
+
+/* v20 MAP sidebar + airway inspector */
+.map-workspace{overflow:hidden;isolation:isolate}
+.map-panel{position:sticky;left:0;top:0;z-index:30;height:100%;align-self:stretch;width:330px;max-width:330px;flex:none;box-shadow:8px 0 18px rgba(0,0,0,.16)}
+.map-stage{overflow:hidden;min-width:0;width:100%}
+.map-viewport{width:100%;max-width:100%;contain:layout paint;overscroll-behavior:contain}
+.map-panel-scroll{overscroll-behavior:contain}
+.airway-stat{display:grid;grid-template-columns:104px 1fr;gap:6px 9px;margin:9px 0;font-size:12px}
+.airway-stat b{color:#eab48e;font-weight:800}.airway-stat span{color:#ece8e4;min-width:0}
+.airway-note{font-size:10px;color:#a8adb2;line-height:1.35;margin-top:8px}
+@media(max-width:900px){.map-panel{width:285px;max-width:285px}}
+@media(max-width:650px){.map-panel{position:relative;left:auto;top:auto;width:auto;max-width:none;height:auto;box-shadow:none}}
 </style></head><body>
 <header class="top-header"><strong class="brand"><span class="brandicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 5l-6.5 16-3.1-6.5L5 11.8Z"/><path d="m11.4 14.5 3.2-3.2"/></svg></span><span>FlightDeck EFB</span></strong><nav>
 <button id="navPlan" class="active" onclick="page('plan')"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 5l-6.5 16-3.1-6.5L5 11.8Z"/><path d="m11.4 14.5 3.2-3.2"/></svg><span>Flight Plan</span></button>
@@ -153,7 +179,6 @@ input,select{background:#1c1f23;border-color:#474d53;color:#f6f3ef}.panel,.navlo
    <div class="map-panel-head"><h2>MAP · Italia IFR</h2><div class="small muted">ENR 6.1-1 · AIRAC 26 NOV 2026</div></div>
    <div class="map-panel-scroll">
     <div class="map-group">
-     <h3>ROUTE BUILDER</h3>
      <div class="map-grid2 map-grid3rows">
       <div class="field"><label>DEP</label><input id="mapDep" list="mapAirportList" maxlength="4" placeholder="LIMC" oninput="mapAirportTyped('dep',this.value)"></div>
       <div class="field"><label>RWY DEP</label><select id="mapDepRwy" onchange="mapRunwayChanged('dep')"><option value="">— seleziona —</option></select></div>
@@ -819,10 +844,297 @@ function navResetActuals(){const c=navCtx();if(!confirm('Azzera i campi actual d
 function renderNavlog(){if(!$('navlogWrap'))return;renderNavAircraft();const c=navCtx(),perf=aircraftPerf(currentAircraft()),etd=navState[c.etdKey]||'08:00',startFuel=navState[c.fuelKey]??perf.startFuel;$('navMainTab')?.classList.toggle('active',!c.alt);$('navAltTab')?.classList.toggle('active',c.alt);$('navEtd').value=etd;$('navStartFuel').value=startFuel;$('navFuelLabel').textContent=c.alt?'Fuel at diversion start':'Planned start fuel';$('navRouteName').value=(c.route||[]).map(x=>x.label).join(' → ');if(c.route.length<2||c.legs.length!==c.route.length-1){$('navlogWrap').innerHTML=`<div class="navlog-empty">${c.alt?'Nessuna rotta alternata. Seleziona ALTN in MAP e premi Suggerisci ALTN.':'Crea una rotta in MAP e premi <b>Send to NAVLOG</b>.'}</div>`;return}let cumMin=0,cumFuel=0,totalDist=0;const rows=[],actuals=c.actuals||{};rows.push(`<tr><td>${esc(c.route[0].label)}<span class="navlog-sub">${c.alt?'DEST / DIVERSION START':'DEP'}</span></td><td></td><td></td><td class="navlog-auto">—</td><td></td><td class="navlog-auto">—</td><td class="navlog-auto">—</td><td></td><td class="navlog-auto">${esc(etd)}</td><td></td><td></td><td class="navlog-auto">${Number(startFuel).toFixed(1)}</td></tr>`);for(let i=0;i<c.legs.length;i++){const l=c.legs[i],p=phasePerf(l.phase),gs=Math.max(1,+p.speed||1),dist=+l.dist||0,ete=dist/gs*60,fuel=ete/60*(+p.fuel||0);cumMin+=ete;cumFuel+=fuel;totalDist+=dist;const rem=Math.max(0,Number(startFuel)-cumFuel),dest=c.route[i+1],alt=l.alt||(l.minFL?'FL'+nextIFRLevel(l.minFL,l.course):'');rows.push(`<tr><td>${esc(dest.label)}${dest.via?`<span class="navlog-sub">${esc(dest.via)}</span>`:''}</td><td><input aria-label="VOR ident" value="${esc(actuals[`${i}:vor`]||'')}" oninput="navActualChange(${i},'vor',this.value)"></td><td><input aria-label="Frequency" value="${esc(actuals[`${i}:freq`]||'')}" oninput="navActualChange(${i},'freq',this.value)"></td><td class="navlog-auto">${l.course==null?'—':String(Math.round(l.course)).padStart(3,'0')+'°'}</td><td><input value="${esc(alt)}" placeholder="${l.minFL?'min FL'+l.minFL:'ALT'}" onchange="navLegChange(${i},'alt',this.value)"></td><td class="navlog-auto">${dist.toFixed(1)}</td><td class="navlog-auto">${Math.round(gs)}</td><td><input inputmode="decimal" value="${esc(actuals[`${i}:gs`]||'')}" oninput="navActualChange(${i},'gs',this.value)"></td><td class="navlog-auto">${Math.max(1,Math.round(ete))}'<span class="navlog-sub">ETA ${addMinutes(etd,cumMin)}</span></td><td><input value="${esc(actuals[`${i}:ate`]||'')}" placeholder="ATE" oninput="navActualChange(${i},'ate',this.value)"></td><td class="navlog-auto">${fuel.toFixed(1)}</td><td class="navlog-auto">${rem.toFixed(1)}</td></tr>`)}rows.push(`<tr class="navlog-total"><td colspan="5">TOTAL</td><td>${totalDist.toFixed(1)} NM</td><td colspan="2"></td><td>${Math.round(cumMin)}'</td><td></td><td>${cumFuel.toFixed(1)}</td><td>${Math.max(0,Number(startFuel)-cumFuel).toFixed(1)}</td></tr>`);$('navlogWrap').innerHTML=`<table class="navlog-table"><thead><tr><th>CHECK POINTS<br>(FIXES)</th><th>VOR/NDB<br>IDENT</th><th>FREQ</th><th>COURSE<br>(ROUTE)</th><th>ALTITUDE<br>MSA/MIN</th><th>DIST.<br>LEG NM</th><th>G.S.<br>EST</th><th>G.S.<br>ACT</th><th>TIME<br>ETE / ETA</th><th>ACTUAL<br>ATE/ATA</th><th>FUEL<br>LEG</th><th>FUEL<br>REM.</th></tr></thead><tbody>${rows.join('')}</tbody></table>`}
 
 </script><script>
+/* ========================= v19 MAP stability + plate procedure overlays ========================= */
+let v19ProcChoices={sid:[],star:[],altSid:[],altStar:[]};
+let v19ProcOverlays=[];
+let v19ProcPoints=[];
+let v19ProcOverlayCache=new Map();
+let v19ProcOverlayToken=0;
+let v19MapRenderSeq=0;
+let v19MapScrollTimer=null;
+
+function v19HideMapPdf(){const c=$('mapPdfCanvas');if(c)c.classList.remove('ready')}
+function v19ShowMapPdf(){const c=$('mapPdfCanvas');if(c)c.classList.add('ready')}
+
+scheduleMapPdfRender=function(delay=150){
+  clearTimeout(mapPdfTimer);
+  mapPdfTimer=setTimeout(renderVisibleMapPdf,delay);
+};
+renderVisibleMapPdf=async function(){
+  const seq=++v19MapRenderSeq;
+  const pg=await ensureMapPdf(),canvas=$('mapPdfCanvas'),sheet=$('mapSheet'),v=$('mapViewport');
+  if(!pg||!canvas||!sheet||!v||activePage!=='map'||seq!==v19MapRenderSeq)return;
+  const cssW=sheet.clientWidth,cssH=sheet.clientHeight;
+  if(!cssW||!cssH)return;
+  const x=Math.max(0,v.scrollLeft),y=Math.max(0,v.scrollTop);
+  const w=Math.min(v.clientWidth,Math.max(0,cssW-x)),h=Math.min(v.clientHeight,Math.max(0,cssH-y));
+  if(w<2||h<2)return;
+  const ratio=Math.min(2.5,Math.max(1,window.devicePixelRatio||1));
+  const base=pg.getViewport({scale:1}), scale=(cssW/base.width)*ratio, viewport=pg.getViewport({scale});
+  if(mapPdfRenderTask){try{mapPdfRenderTask.cancel()}catch(e){}}
+  v19HideMapPdf();
+  canvas.style.left=x+'px'; canvas.style.top=y+'px'; canvas.style.width=w+'px'; canvas.style.height=h+'px';
+  canvas.width=Math.max(1,Math.ceil(w*ratio)); canvas.height=Math.max(1,Math.ceil(h*ratio));
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  try{
+    mapPdfRenderTask=pg.render({canvasContext:ctx,viewport,transform:[1,0,0,1,-x*ratio,-y*ratio]});
+    await mapPdfRenderTask.promise;
+    if(seq===v19MapRenderSeq)v19ShowMapPdf();
+  }catch(e){if(e?.name!=='RenderingCancelledException')console.warn('MAP render',e)}
+  finally{mapPdfRenderTask=null}
+};
+applyMapZoom=function(anchor,renderAfter=true){
+  const sheet=$('mapSheet'),v=$('mapViewport');if(!sheet||!v)return;
+  v19HideMapPdf();
+  const before=sheet.getBoundingClientRect();let rx=.5,ry=.5;
+  if(anchor){const vr=v.getBoundingClientRect();rx=(v.scrollLeft+anchor.x-vr.left)/Math.max(1,before.width);ry=(v.scrollTop+anchor.y-vr.top)/Math.max(1,before.height)}
+  sheet.style.width=(mapZoom*100)+'%';sheet.dataset.zoom=mapZoom;
+  if($('mapZoomLabel'))$('mapZoomLabel').textContent=Math.round(mapZoom*100)+'%';
+  if(renderAfter)renderMapOverlay();
+  requestAnimationFrame(()=>{
+    if(anchor){const nr=sheet.getBoundingClientRect(),vr=v.getBoundingClientRect();v.scrollLeft=Math.max(0,rx*nr.width-(anchor.x-vr.left));v.scrollTop=Math.max(0,ry*nr.height-(anchor.y-vr.top))}
+    if(renderAfter)scheduleMapPdfRender(170);
+  });
+};
+mapZoomBy=function(d){mapZoom=Math.min(14,Math.max(.5,mapZoom+d));const v=$('mapViewport'),r=v?.getBoundingClientRect();applyMapZoom(r?{x:r.left+r.width/2,y:r.top+r.height/2}:null,true)};
+mapFit=function(){mapZoom=1;applyMapZoom(null,false);const v=$('mapViewport');if(v){v.scrollLeft=0;v.scrollTop=0}renderMapOverlay();scheduleMapPdfRender(80)};
+
+setupMapInteraction=function(){
+  const v=$('mapViewport');if(!v)return;
+  if(v.dataset.mapWiredV19==='1')return;
+  v.dataset.mapWiredV19='1';
+  let down=null,pinch=null;
+  v.addEventListener('scroll',()=>{v19HideMapPdf();clearTimeout(v19MapScrollTimer);v19MapScrollTimer=setTimeout(()=>scheduleMapPdfRender(0),130)},{passive:true});
+  v.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.isPrimary)return;down={x:e.clientX,y:e.clientY,t:Date.now()}},{passive:true});
+  v.addEventListener('pointercancel',()=>down=null,{passive:true});
+  v.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=Date.now()-down.t;down=null;if(d<14&&dt<850){const ent=nearestMapEntity(e.clientX,e.clientY);if(ent)selectMapEntity(ent)}},{passive:true});
+  v.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;v19HideMapPdf();const a=e.touches[0],b=e.touches[1];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:mapZoom}},{passive:true});
+  v.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const a=e.touches[0],b=e.touches[1],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),nz=Math.min(14,Math.max(.5,pinch.z*d/pinch.d));if(Math.abs(nz-mapZoom)>.025){mapZoom=nz;applyMapZoom({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2},false)}},{passive:false});
+  v.addEventListener('touchend',e=>{if(pinch&&e.touches.length<2){pinch=null;renderMapOverlay();scheduleMapPdfRender(120)}},{passive:true});
+  v.addEventListener('touchcancel',()=>{pinch=null;renderMapOverlay();scheduleMapPdfRender(120)},{passive:true});
+};
+
+function v19ProjectGeo(lat,lon){
+  const t=mapData?.meta?.transform;if(!t||!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+  const f=[1,lon,lat,lon*lon,lat*lat,lon*lat];
+  return {x:f.reduce((a,v,i)=>a+v*t.x[i],0),y:f.reduce((a,v,i)=>a+v*t.y[i],0)};
+}
+function v19Dms(deg,min,sec,hem){let v=+deg+(+min||0)/60+(+sec||0)/3600;if(/[SW]/i.test(hem))v=-v;return v}
+function v19ParseLatLon(text){
+  const u=String(text||'').toUpperCase().replace(/[º]/g,'°').replace(/[′’]/g,"'").replace(/[″”]/g,'"');
+  let la=u.match(/\b(\d{2})(\d{2})(\d{2}(?:\.\d+)?)([NS])\b/),lo=u.match(/\b(\d{3})(\d{2})(\d{2}(?:\.\d+)?)([EW])\b/);
+  if(!la)la=u.match(/\b(\d{2})\s*°?\s*(\d{2})\s*'?\s*(\d{2}(?:\.\d+)?)\s*"?\s*([NS])\b/);
+  if(!lo)lo=u.match(/\b(\d{2,3})\s*°?\s*(\d{2})\s*'?\s*(\d{2}(?:\.\d+)?)\s*"?\s*([EW])\b/);
+  if(!la){const m=u.match(/\b(\d{2})\s*°?\s*(\d{2}(?:\.\d+)?)\s*'?\s*([NS])\b/);if(m)la=[m[0],m[1],m[2],0,m[3]]}
+  if(!lo){const m=u.match(/\b(\d{2,3})\s*°?\s*(\d{2}(?:\.\d+)?)\s*'?\s*([EW])\b/);if(m)lo=[m[0],m[1],m[2],0,m[3]]}
+  if(!la||!lo)return null;
+  const lat=v19Dms(la[1],la[2],la[3],la[4]),lon=v19Dms(lo[1],lo[2],lo[3],lo[4]);
+  return Number.isFinite(lat)&&Number.isFinite(lon)?{lat,lon}:null;
+}
+function v19SolveSimilarity(pairs){
+  if(!pairs||pairs.length<2)return null;
+  const N=4,M=Array.from({length:N},()=>Array(N).fill(0)),q=Array(N).fill(0);
+  const add=(row,val)=>{for(let i=0;i<N;i++){q[i]+=row[i]*val;for(let j=0;j<N;j++)M[i][j]+=row[i]*row[j]}};
+  for(const p of pairs){const x=p.px,y=p.py;add([x,-y,1,0],p.mx);add([y,x,0,1],p.my)}
+  const A=M.map((r,i)=>[...r,q[i]]);
+  for(let col=0;col<N;col++){
+    let pivot=col;for(let r=col+1;r<N;r++)if(Math.abs(A[r][col])>Math.abs(A[pivot][col]))pivot=r;
+    if(Math.abs(A[pivot][col])<1e-8)return null;[A[col],A[pivot]]=[A[pivot],A[col]];
+    const div=A[col][col];for(let j=col;j<=N;j++)A[col][j]/=div;
+    for(let r=0;r<N;r++)if(r!==col){const f=A[r][col];for(let j=col;j<=N;j++)A[r][j]-=f*A[col][j]}
+  }
+  const [a,b,tx,ty]=A.map(r=>r[N]);return {a,b,tx,ty};
+}
+function v19ApplySimilarity(t,x,y){return {x:t.a*x-t.b*y+t.tx,y:t.b*x+t.a*y+t.ty}}
+function v19ProcBase(name){return String(name||'').toUpperCase().replace(/\s+/g,'').replace(/\d{1,2}[A-Z]$/,'')}
+const V19_FIX_STOP=new Set(['ROUTE','CHART','SCALE','NORTH','SOUTH','EASTS','WESTS','NOTAM','RADIO','ATISX','RNAVX','START','FINAL','TRACK','LEVEL','ALTIT','AIRAC','ITALY']);
+
+async function v19BuildPlateOverlay(chart,procName,kind,airportCode){
+  if(!chart||!procName)return null;
+  const cacheKey=[chart.id,procName,kind,airportCode].join('|');if(v19ProcOverlayCache.has(cacheKey))return v19ProcOverlayCache.get(cacheKey);
+  try{
+    const pdf=await getPDF(chart.docId),pg=await pdf.getPage(chart.page),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+    const items=[];
+    for(const it of tc.items||[]){
+      const raw=String(it?.str||'').trim();if(!raw||!it.transform)continue;
+      let tr;try{tr=pdfjsLib.Util.transform(vp.transform,it.transform)}catch(e){tr=it.transform}
+      items.push({raw,up:raw.toUpperCase(),x:tr[4],y:tr[5],h:Math.max(1,Math.abs(tr[3]||it.height||6))});
+    }
+    const lines=[];
+    for(const it of items){let line=lines.find(l=>Math.abs(l.y-it.y)<3.5);if(!line){line={y:it.y,parts:[]};lines.push(line)}line.parts.push(it)}
+    for(const l of lines){l.parts.sort((a,b)=>a.x-b.x);l.text=l.parts.map(p=>p.raw).join(' ').replace(/\s+/g,' ').trim();l.up=l.text.toUpperCase()}
+    lines.sort((a,b)=>a.y-b.y);
+    const occ=new Map();
+    for(const it of items){for(const m of it.up.matchAll(/\b([A-Z]{5})\b/g)){const lab=m[1];if(V19_FIX_STOP.has(lab))continue;(occ.get(lab)||occ.set(lab,[]).get(lab)).push({x:it.x,y:it.y,h:it.h})}}
+    const coordFixes=new Map();
+    for(let i=0;i<lines.length;i++){
+      const geo=v19ParseLatLon(lines[i].up);if(!geo)continue;
+      let lab=(lines[i].up.match(/\b([A-Z]{5})\b/)||[])[1];
+      if(!lab){for(const j of [i-1,i+1])if(lines[j]){lab=(lines[j].up.match(/\b([A-Z]{5})\b/)||[])[1];if(lab)break}}
+      if(lab&&!V19_FIX_STOP.has(lab))coordFixes.set(lab,{...geo,rowY:lines[i].y});
+    }
+    const anchorPairs=[],resolved=[];
+    const chooseOcc=(lab,rowY)=>{const a=(occ.get(lab)||[]).filter(o=>o.y>vp.height*.06&&o.y<vp.height*.94);if(!a.length)return null;const b=rowY==null?a:a.filter(o=>Math.abs(o.y-rowY)>12);const use=b.length?b:a;return use.sort((p,q)=>Math.hypot(p.x-vp.width/2,p.y-vp.height/2)-Math.hypot(q.x-vp.width/2,q.y-vp.height/2))[0]};
+    for(const [lab,g] of coordFixes){const po=chooseOcc(lab,g.rowY),mp=v19ProjectGeo(g.lat,g.lon);if(po&&mp){anchorPairs.push({px:po.x,py:po.y,mx:mp.x,my:mp.y,label:lab});resolved.push({label:lab,lat:g.lat,lon:g.lon,x:mp.x,y:mp.y,px:po.x,py:po.y})}}
+    // Existing ENR fixes are additional georeferencing anchors even when the procedure chart has no coordinate table row for them.
+    for(const [lab,os] of occ){const me=mapData?.entities.find(e=>e.type==='point'&&e.label===lab);if(!me)continue;const po=chooseOcc(lab,null);if(!po)continue;if(!anchorPairs.some(a=>a.label===lab))anchorPairs.push({px:po.x,py:po.y,mx:me.x,my:me.y,label:lab});if(!resolved.some(p=>p.label===lab)){const c=entityCoords(me);resolved.push({label:lab,lat:c.lat,lon:c.lon,x:me.x,y:me.y,px:po.x,py:po.y})}}
+    const transform=v19SolveSimilarity(anchorPairs);
+    const baseName=v19ProcBase(procName),baseOcc=chooseOcc(baseName,null);
+    if(transform&&baseOcc&&!resolved.some(p=>p.label===baseName)){const mp=v19ApplySimilarity(transform,baseOcc.x,baseOcc.y),geo=inverseMapXY(mp.x,mp.y);resolved.push({label:baseName,lat:geo.lat,lon:geo.lon,x:mp.x,y:mp.y,px:baseOcc.x,py:baseOcc.y,estimated:true})}
+    // Add other local 5-letter labels when the page can be georeferenced. This is how terminal-only fixes become selectable on the ENR map.
+    if(transform){
+      for(const [lab] of occ){if(resolved.some(p=>p.label===lab)||V19_FIX_STOP.has(lab))continue;const po=chooseOcc(lab,null);if(!po)continue;const mp=v19ApplySimilarity(transform,po.x,po.y);if(mp.x<-150||mp.y<-150||mp.x>mapData.meta.chart.width+150||mp.y>mapData.meta.chart.height+150)continue;const geo=inverseMapXY(mp.x,mp.y);resolved.push({label:lab,lat:geo.lat,lon:geo.lon,x:mp.x,y:mp.y,px:po.x,py:po.y,estimated:true})
+      }
+    }
+    let image=null;
+    if(transform&&anchorPairs.length>=2){
+      const targetW=Math.min(1500,Math.max(900,Math.round(vp.width*1.35))),rs=targetW/vp.width,rv=pg.getViewport({scale:rs}),canvas=document.createElement('canvas');canvas.width=Math.ceil(rv.width);canvas.height=Math.ceil(rv.height);
+      const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);await pg.render({canvasContext:ctx,viewport:rv}).promise;
+      // Remove page margins/header/footer; retain the chart body where turns, arcs and route strokes live.
+      const sx=Math.round(canvas.width*.025),sy=Math.round(canvas.height*.07),sw=Math.round(canvas.width*.95),sh=Math.round(canvas.height*.84),crop=document.createElement('canvas');crop.width=sw;crop.height=sh;const cc=crop.getContext('2d');cc.drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
+      const im=cc.getImageData(0,0,sw,sh),data=im.data;
+      for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b),lum=.299*r+.587*g+.114*b,chroma=hi-lo;if(lum>205||chroma>105){data[i+3]=0;continue}data[i]=235;data[i+1]=151;data[i+2]=92;data[i+3]=Math.max(20,Math.min(115,Math.round((205-lum)*.7)))}
+      cc.putImageData(im,0,0);const dataUrl=crop.toDataURL('image/png');
+      const pageX=sx/rs,pageY=sy/rs,A=transform.a/rs,B=transform.b/rs,C=-transform.b/rs,D=transform.a/rs,E=transform.a*pageX-transform.b*pageY+transform.tx,F=transform.b*pageX+transform.a*pageY+transform.ty;
+      image={dataUrl,width:sw,height:sh,matrix:[A,B,C,D,E,F]};
+      canvas.width=canvas.height=1;
+    }
+    const out={chartId:chart.id,procName,kind,airportCode,image,points:resolved,anchors:anchorPairs.length,base:baseName};v19ProcOverlayCache.set(cacheKey,out);return out;
+  }catch(e){console.warn('Procedure overlay',procName,e);return null}
+}
+
+async function v19RefreshProcedureOverlays(){
+  const token=++v19ProcOverlayToken;
+  if(!mapData)return;
+  const specs=[
+    ['sid',mapPlan.sid,'SID',mapPlan.dep],['star',mapPlan.star,'STAR',mapPlan.dest],
+    ['altSid',mapPlan.altSid,'SID',mapPlan.dest],['altStar',mapPlan.altStar,'STAR',mapPlan.altn]
+  ];
+  const got=[];
+  for(const [slot,name,kind,airport] of specs){if(!name)continue;const choice=(v19ProcChoices[slot]||[]).find(x=>x.name===name);if(choice?.chart){const ov=await v19BuildPlateOverlay(choice.chart,name,kind,airport);if(ov)got.push(ov)}if(token!==v19ProcOverlayToken)return}
+  if(token!==v19ProcOverlayToken)return;
+  v19ProcOverlays=got;v19ProcPoints=[];
+  for(const ov of got)for(const p of ov.points||[]){if(!v19ProcPoints.some(x=>x.label===p.label&&x.procName===ov.procName)){v19ProcPoints.push({id:`proc-${ov.procName}-${p.label}`,type:'proc-point',label:p.label,name:`${ov.kind} ${ov.procName}`,x:p.x,y:p.y,lat:p.lat,lon:p.lon,procName:ov.procName,procKind:ov.kind,estimated:!!p.estimated})}}
+  renderMapOverlay();
+}
+
+function v19EntityByLabel(label,type){label=String(label||'').toUpperCase();if(type==='proc-point')return v19ProcPoints.find(e=>e.label===label);return mapData?.entities.find(e=>(!type||e.type===type)&&e.label===label)||(!type?v19ProcPoints.find(e=>e.label===label):null)}
+entityByLabel=v19EntityByLabel;
+function v19AllSelectableEntities(){return [...(mapData?.entities||[]),...v19ProcPoints]}
+nearestMapEntity=function(clientX,clientY){
+  if(!mapData)return null;const r=$('mapOverlay').getBoundingClientRect(),groups=[['airport',72],['proc-point',54],['point',46],['airway',30]];
+  for(const [type,limit] of groups){let best=null,bd=Infinity;for(const e of v19AllSelectableEntities()){if(e.type!==type)continue;const sx=r.left+e.x/mapData.meta.chart.width*r.width,sy=r.top+e.y/mapData.meta.chart.height*r.height,d=Math.hypot(sx-clientX,sy-clientY);if(d<=limit&&d<bd){best=e;bd=d}}if(best)return best}return null;
+};
+
+renderMapOverlay=function(){
+  const svg=$('mapOverlay');if(!svg||!mapData)return;const els=[];
+  // Georeferenced raster copy of selected SID/STAR plate geometry. Low opacity keeps the ENR chart readable while preserving turns/DME arcs from the plate.
+  for(const ov of v19ProcOverlays){if(!ov.image)continue;const m=ov.image.matrix;els.push(`<image class="proc-plate-layer" href="${ov.image.dataUrl}" width="${ov.image.width}" height="${ov.image.height}" transform="matrix(${m.map(v=>Number(v).toFixed(7)).join(' ')})"/>`)}
+  const main=mapRoute.filter(e=>Number.isFinite(e?.x)&&Number.isFinite(e?.y)),alt=mapAltRoute.filter(e=>Number.isFinite(e?.x)&&Number.isFinite(e?.y));
+  const hasOv=n=>!!n&&v19ProcOverlays.some(o=>o.procName===n&&(o.image||(o.points||[]).length));
+  const routeD=(arr,sid,star)=>{let d='';for(let i=0;i<arr.length-1;i++){if(i===0&&hasOv(sid))continue;if(i===arr.length-2&&hasOv(star))continue;d+=`M ${arr[i].x} ${arr[i].y} L ${arr[i+1].x} ${arr[i+1].y} `}return d};
+  const md=routeD(main,mapPlan.sid,mapPlan.star),ad=routeD(alt,mapPlan.altSid,mapPlan.altStar);
+  if(md)els.push(`<path class="route-line" d="${md}"/>`);
+  if(ad)els.push(`<path class="alt-route-line" d="${ad}"/>`);
+  const zr=Math.max(.65,mapZoom),rr=14/zr,ar=16/zr,fs=31/zr;
+  for(const e of main)els.push(`<circle class="route-halo" cx="${e.x}" cy="${e.y}" r="${rr}"/>`);for(const e of alt)els.push(`<circle class="alt-route-halo" cx="${e.x}" cy="${e.y}" r="${rr}"/>`);
+  for(const p of v19ProcPoints){els.push(`<circle class="proc-fix" cx="${p.x}" cy="${p.y}" r="${10/zr}"/>`);if(mapZoom>=1.15)els.push(`<text class="proc-fix-label" x="${p.x+13/zr}" y="${p.y-9/zr}" font-size="${25/zr}">${esc(p.label)}</text>`)}
+  for(const a of mapData.entities.filter(e=>e.type==='airport')){els.push(`<circle class="airport-pin" cx="${a.x}" cy="${a.y}" r="${ar}"/>`);if(mapZoom>=1.35)els.push(`<text class="airport-label" x="${a.x+20/zr}" y="${a.y-14/zr}" font-size="${fs}">${esc(a.label)}</text>`)}
+  const dep=airportEntity(mapPlan.dep),dest=airportEntity(mapPlan.dest),altn=airportEntity(mapPlan.altn);if(dep)els.push(`<circle class="dep-halo" cx="${dep.x}" cy="${dep.y}" r="${26/zr}"/>`);if(dest)els.push(`<circle class="dest-halo" cx="${dest.x}" cy="${dest.y}" r="${26/zr}"/>`);if(altn)els.push(`<circle class="altn-halo" cx="${altn.x}" cy="${altn.y}" r="${26/zr}"/>`);
+  if(mapSelected){els.push(`<circle class="selected-halo" cx="${mapSelected.x}" cy="${mapSelected.y}" r="${24/zr}"/>`);els.push(`<text class="selected-label" x="${mapSelected.x+24/zr}" y="${mapSelected.y+8/zr}" font-size="${34/zr}">${esc(mapSelected.label)}</text>`)}svg.innerHTML=els.join('');
+};
+mapCenterRoute=function(which='all'){const src=which==='alt'?mapAltRoute:which==='main'?mapRoute:[...mapRoute,...mapAltRoute],es=src.filter(e=>Number.isFinite(e?.x)&&Number.isFinite(e?.y));if(!es.length)return;const avg={x:es.reduce((a,e)=>a+e.x,0)/es.length,y:es.reduce((a,e)=>a+e.y,0)/es.length},v=$('mapViewport'),sheet=$('mapSheet');if(!v||!sheet)return;v.scrollLeft=Math.max(0,avg.x/mapData.meta.chart.width*sheet.scrollWidth-v.clientWidth/2);v.scrollTop=Math.max(0,avg.y/mapData.meta.chart.height*sheet.scrollHeight-v.clientHeight/2);scheduleMapPdfRender(120)};
+
+const v19OldRenderInspector=renderMapInspector;
+renderMapInspector=function(e){if(e?.type==='proc-point'){const box=$('mapInspector'),lat=formatCoord(e.lat,true),lon=formatCoord(e.lon,false);box.innerHTML=`<div class="entity-title">${esc(e.label)}</div><span class="entity-kind">PROCEDURE FIX</span><div class="entity-kv"><b>Procedura</b><span>${esc(e.name||'SID/STAR')}</span><b>Lat</b><span>${lat}</span><b>Lon</b><span>${lon}</span><b>Posizione</b><span>${e.estimated?'georiferita dalla plate':'coordinate lette dalla plate'}</span></div><div class="map-actions"><button class="primary" onclick="mapAddEntity('${esc(e.label)}','proc-point')">＋ Add to MAIN</button></div>`;return}return v19OldRenderInspector(e)};
+routeRef=function(label,type){const e=entityByLabel(label,type)||entityByLabel(label);if(!e)return null;const c=entityCoords(e);return {label:e.label,type:e.type,lat:c.lat,lon:c.lon,x:e.x,y:e.y,name:e.name||'',procName:e.procName||''}};
+
+function v19ProcedurePoint(procName,airportCode){if(!procName)return null;const base=v19ProcBase(procName),cand=v19ProcPoints.filter(p=>p.procName===procName);let p=cand.find(x=>x.label===base);if(p)return p;const apt=airportEntity(airportCode);if(!apt||!cand.length)return null;const A=normalizeEntity(apt);let best=null,bd=-1;for(const x of cand){const d=nmBetween(A,x);if(Number.isFinite(d)&&d>bd){bd=d;best=x}}return best}
+function v19NearestGraphPoint(ref,maxNm=140){if(!ref||!mapGraph)return null;let best=null,bd=maxNm;for(const p of mapGraph.points.values()){const d=nmBetween(ref,normalizeEntity(p));if(Number.isFinite(d)&&d<bd){bd=d;best=p.label}}return best}
+buildRouteFromGraph=function(depCode,destCode,startProc,endProc){
+  const dep=airportEntity(depCode),dest=airportEntity(destCode);if(!dep||!dest)return {error:`${!dep?depCode:destCode} non è disponibile come aeroporto sulla carta ENR`};
+  const sp=v19ProcedurePoint(startProc,depCode),ep=v19ProcedurePoint(endProc,destCode);
+  const sf=(sp&&mapGraph.points.has(sp.label)?sp.label:(sp?v19NearestGraphPoint(sp):null))||procedureFix(startProc)||nearestPointToEntity(dep);
+  const ef=(ep&&mapGraph.points.has(ep.label)?ep.label:(ep?v19NearestGraphPoint(ep):null))||procedureFix(endProc)||nearestPointToEntity(dest);
+  if(!sf||!ef)return {error:'Non trovo fix di ingresso/uscita per la rotta'};const r=shortestMapRoute(sf,ef);if(!r)return {error:'Nessuna connessione ATS ricostruibile sulla carta tra '+sf+' e '+ef};
+  const out=[routeRef(depCode,'airport')];if(sp&&!mapGraph.points.has(sp.label))out.push(routeRef(sp.label,'proc-point'));for(const n of r.nodes)out.push(routeRef(n,'point'));if(ep&&!mapGraph.points.has(ep.label))out.push(routeRef(ep.label,'proc-point'));out.push(routeRef(destCode,'airport'));
+  const route=out.filter((x,i,a)=>x&&(!i||x.label!==a[i-1]?.label));route.forEach((x,i)=>{if(i>1&&i<route.length-1){const edge=r.edges[Math.min(r.edges.length-1,Math.max(0,i-2))];if(edge&&x.type==='point'){x.via=edge.airway;x.minFL=edge.minFL}}});if(route[1])route[1].via=startProc||'DCT';if(route.at(-1))route.at(-1).via=endProc||'DCT';return {route}
+};
+
+updateProcedureSelectors=async function(){
+  const sid=$('mapSid'),star=$('mapStar'),altSid=$('mapAltSid'),altStar=$('mapAltStar');if(!sid||!star||!altSid||!altStar)return;sid.disabled=star.disabled=altSid.disabled=altStar.disabled=true;
+  const oldSid=mapPlan.sid,oldStar=mapPlan.star,oldAltSid=mapPlan.altSid,oldAlt=mapPlan.altStar,[sids,stars,altSids,alts]=await Promise.all([procedureOptions(mapPlan.dep,'SID',mapPlan.depRwy),procedureOptions(mapPlan.dest,'STAR',mapPlan.arrRwy),procedureOptions(mapPlan.dest,'SID',mapPlan.altDepRwy),procedureOptions(mapPlan.altn,'STAR',mapPlan.altnRwy)]);
+  v19ProcChoices={sid:sids,star:stars,altSid:altSids,altStar:alts};fillProcedureSelect(sid,sids,oldSid,'— SID —');fillProcedureSelect(star,stars,oldStar,'— STAR —');fillProcedureSelect(altSid,altSids,oldAltSid,'— SID DEST → ALTN —');fillProcedureSelect(altStar,alts,oldAlt,'— STAR alternato —');
+  mapPlan.sid=sid.value;mapPlan.star=star.value;mapPlan.altSid=altSid.value;mapPlan.altStar=altStar.value;sid.disabled=star.disabled=altSid.disabled=altStar.disabled=false;const note=$('mapProcNote');if(note)note.textContent='SID/STAR lette dalle plate: fix locali e geometria della procedura vengono riportati sulla MAP quando la carta è georiferibile.';saveMapState();v19RefreshProcedureOverlays();
+};
+mapProcedureChanged=function(){mapPlan.sid=$('mapSid').value;mapPlan.star=$('mapStar').value;mapPlan.altSid=$('mapAltSid')?.value||'';mapPlan.altStar=$('mapAltStar').value;saveMapState();renderMapRoute();v19RefreshProcedureOverlays()};
+const v19OldEnterMapPage=enterMapPage;
+enterMapPage=function(){v19OldEnterMapPage();setTimeout(()=>{setupMapInteraction();v19RefreshProcedureOverlays();scheduleMapPdfRender(120)},80)};
+const v19OldSuggestMain=mapSuggestRoute;
+mapSuggestRoute=async function(){await v19RefreshProcedureOverlays();return v19OldSuggestMain()};
+const v19OldSuggestAlt=mapSuggestAlternate;
+mapSuggestAlternate=async function(quiet=false){await v19RefreshProcedureOverlays();return v19OldSuggestAlt(quiet)};
+
+
+
+// --- v20 airway operational inspector ---
+function v20AirwayClass(label){
+  const raw=String(label||'').toUpperCase().replace(/\s+/g,'');
+  const m=raw.match(/^([UKS]?)([A-Z])(\d{1,3})([FG]?)$/);
+  if(!m)return 'ATS route';
+  const prefix=m[1],basic=m[2],suffix=m[4];
+  let kind='ATS route';
+  if('ABGR'.includes(basic)) kind='Conventional · regional';
+  else if('LMNP'.includes(basic)) kind='RNAV · regional';
+  else if('HJVW'.includes(basic)) kind='Conventional · non-regional';
+  else if('QTYZ'.includes(basic)) kind='RNAV · non-regional';
+  const extra=[];
+  if(prefix==='U')extra.push('upper airspace');
+  else if(prefix==='K')extra.push('low-level helicopter');
+  else if(prefix==='S')extra.push('supersonic');
+  if(suffix==='F')extra.push('advisory service');
+  else if(suffix==='G')extra.push('FIS only');
+  return extra.length?kind+' · '+extra.join(' · '):kind;
+}
+function v20AirwayStats(label){
+  if(!mapData)return {mea:'—',length:'—',type:v20AirwayClass(label)};
+  const all=mapData.entities.filter(x=>x.type==='airway'&&x.label===label);
+  const levels=[...new Set(all.flatMap(x=>x.nearLevels||[]).map(x=>parseFL(x)).filter(Number.isFinite))].sort((a,b)=>a-b);
+  let mea='—';
+  if(levels.length===1)mea='FL'+levels[0];
+  else if(levels.length>1)mea='FL'+levels[0]+' – FL'+levels.at(-1);
+  const pointMap=new Map(mapData.entities.filter(x=>x.type==='point').map(x=>[x.label,x]));
+  const names=[...new Set(all.flatMap(x=>x.nearPoints||[]).filter(n=>pointMap.has(n)))];
+  const pts=names.map(n=>pointMap.get(n));
+  let length='—';
+  if(pts.length>1){
+    const mx=pts.reduce((a,p)=>a+p.x,0)/pts.length,my=pts.reduce((a,p)=>a+p.y,0)/pts.length;
+    let sxx=0,syy=0,sxy=0;
+    for(const p of pts){const dx=p.x-mx,dy=p.y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+    const theta=.5*Math.atan2(2*sxy,sxx-syy),ux=Math.cos(theta),uy=Math.sin(theta);
+    pts.sort((a,b)=>((a.x-mx)*ux+(a.y-my)*uy)-((b.x-mx)*ux+(b.y-my)*uy));
+    let total=0;
+    for(let i=1;i<pts.length;i++){const A=normalizeEntity(pts[i-1]),B=normalizeEntity(pts[i]),d=nmBetween(A,B);if(Number.isFinite(d)&&d<180)total+=d}
+    if(total>0)length='≈ '+Math.round(total)+' NM';
+  }
+  return {mea,length,type:v20AirwayClass(label),segments:all.length};
+}
+const v20PrevInspector=renderMapInspector;
+renderMapInspector=function(e){
+  if(e?.type==='airway'){
+    const box=$('mapInspector'); if(!box)return;
+    const st=v20AirwayStats(e.label);
+    box.innerHTML=`<div class="entity-title">${esc(e.label)}</div><span class="entity-kind">ATS ROUTE / AIRWAY</span><div class="airway-stat"><b>MEA</b><span>${esc(st.mea)}</span><b>Lunghezza totale</b><span>${esc(st.length)}</span><b>Tipo</b><span>${esc(st.type)}</span></div><div class="map-actions"><button onclick="mapAddAirwayNeighbours('${esc(e.id)}')">＋ Add nearby fixes</button></div><div class="airway-note">MEA e lunghezza sono ricostruite dalla ENR chart caricata; la MEA può cambiare per segmento. Verificare sempre l’AIP corrente.</div>`;
+    return;
+  }
+  return v20PrevInspector(e);
+};
+</script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v18 MAP VECTOR';
-  const CACHE='flightdeck-ipad-v18-map-vector';
+  const VERSION='v20 MAP AIRWAY INFO';
+  const CACHE='flightdeck-ipad-v20-map-airway';
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
@@ -850,4 +1162,29 @@ function renderNavlog(){if(!$('navlogWrap'))return;renderNavAircraft();const c=n
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)update();});
   setInterval(check,3000);
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+  const AP_OVERRIDES={"LIMW":{"x":378.5400085449219,"y":979.56005859375,"lat":45.74346989869987,"lon":7.390198823355536,"name":"AOSTA","source":"chart"},"LIDT":{"x":1069.5,"y":927,"lat":46.01502884775547,"lon":11.123364897412149,"name":"TRENTO / Mattarello","source":"chart"},"LIPB":{"x":1107.239990234375,"y":812.52001953125,"lat":46.451821951508904,"lon":11.32416860157863,"name":"BOLZANO","source":"chart"},"LIMG":{"x":497.5800018310547,"y":1429.8599853515625,"lat":44.04714384161149,"lon":8.129689324879909,"name":"ALBENGA / Riviera","source":"chart-name"},"LIEA":{"x":489.6600036621094,"y":2324.3399658203125,"lat":40.63554034410158,"lon":8.285081596036708,"name":"ALGHERO / Fertilia","source":"chart-name"},"LIPY":{"x":1488.3599853515625,"y":1556.760009765625,"lat":43.60748592447721,"lon":13.34049155217866,"name":"ANCONA / Falconara","source":"chart-name"},"LIBD":{"x":2171.93994140625,"y":2181.4200439453125,"lat":41.13054956032868,"lon":16.735440109262317,"name":"BARI / Palese","source":"chart-name"},"LIME":{"x":806.4600219726562,"y":1015.1400146484375,"lat":45.66485666671744,"lon":9.709106823860148,"name":"BERGAMO / Orio","source":"chart-name"},"LIPE":{"x":1097.7000122070312,"y":1318.7401123046875,"lat":44.52344283381738,"lon":11.290031307519547,"name":"BOLOGNA / Borgo","source":"chart-name"},"LIPO":{"x":921.1799926757812,"y":1080.780029296875,"lat":45.42301752786493,"lon":10.333408385180714,"name":"BRESCIA / Montichiari","source":"chart-name"},"LIBR":{"x":2414.219970703125,"y":2291.4599609375,"lat":40.65170192101638,"lon":17.914716186181984,"name":"BRINDISI / Casale","source":"chart-name"},"LIEE":{"x":630.1799926757812,"y":2692.3800048828125,"lat":39.25258466280099,"lon":9.058695688003752,"name":"CAGLIARI / Elmas","source":"chart-name"},"LIMZ":{"x":409.5,"y":1294.02001953125,"lat":44.55033835016031,"lon":7.632113382276698,"name":"CUNEO / Levaldigi","source":"chart-name"},"LIRQ":{"x":1078.3799438476562,"y":1507.800048828125,"lat":43.8027558833223,"lon":11.196039929110052,"name":"FIRENZE / Peretola","source":"chart-name"},"LIBF":{"x":1925.5800170898438,"y":2116.02001953125,"lat":41.42697789096316,"lon":15.510044214582464,"name":"FOGGIA / Gino","source":"chart-name"},"LIMJ":{"x":635.5800170898438,"y":1339.1400146484375,"lat":44.412315225806964,"lon":8.842440346455268,"name":"GENOVA / Sestri","source":"chart-name"},"LIML":{"x":727.02001953125,"y":1070.4599609375,"lat":45.44661942269727,"lon":9.288453407940144,"name":"MILANO / Linate","source":"chart-name"},"LIMC":{"x":626.3400268554688,"y":1019.4599609375,"lat":45.629457375918804,"lon":8.737940349043008,"name":"MILANO / Malpensa","source":"chart-name"},"LIRN":{"x":1684.6200561523438,"y":2267.93994140625,"lat":40.88147902657149,"lon":14.274229059453873,"name":"NAPOLI / Capodichino","source":"chart-name"},"LIEO":{"x":736.6199951171875,"y":2263.199951171875,"lat":40.90159097563885,"lon":9.514754980957077,"name":"OLBIA / Costa","source":"chart-name"},"LICJ":{"x":1457.0400390625,"y":2980.3800048828125,"lat":38.18596078126424,"lon":13.095513230170525,"name":"PALERMO / Punta","source":"chart-name"},"LIRZ":{"x":1327.43994140625,"y":1694.5799560546875,"lat":43.09048564058849,"lon":12.496529783556642,"name":"PERUGIA / S.Francesco","source":"chart-name"},"LIRP":{"x":924.5999755859375,"y":1538.639892578125,"lat":43.6787245947669,"lon":10.392107375907809,"name":"PISA / S.Giusto","source":"chart-name"},"LIPR":{"x":1344.7799682617188,"y":1452.9000244140625,"lat":44.01046659516191,"lon":12.594051803793054,"name":"RIMINI / Miramare","source":"chart-name"},"LIRA":{"x":1346.4600219726562,"y":2034.1799926757812,"lat":41.79617650457789,"lon":12.585235167665015,"name":"ROMA / Ciampino","source":"chart-name"},"LIRF":{"x":1276.3199462890625,"y":2034.2999877929688,"lat":41.79753371288163,"lon":12.22853483688744,"name":"ROMA / Fiumicino","source":"chart-name"},"LIRI":{"x":1810.3799438476562,"y":2333.39990234375,"lat":40.61660954931086,"lon":14.893507362968027,"name":"SALERNO / Pontecagnano","source":"chart-name"},"LIBG":{"x":2307.5400390625,"y":2336.159912109375,"lat":40.50957727367014,"lon":17.36914648180364,"name":"TARANTO / Grottaglie","source":"chart-name"},"LIMF":{"x":423.17999267578125,"y":1122.719970703125,"lat":45.20568631300149,"lon":7.66499180105756,"name":"TORINO / Caselle","source":"chart-name"},"LIPH":{"x":1265.9400024414062,"y":1025.52001953125,"lat":45.64033452109407,"lon":12.184894158552945,"name":"TREVISO / S.Angelo","source":"chart-name"},"LIPQ":{"x":1499.7000122070312,"y":976.8599853515625,"lat":45.8148872586853,"lon":13.445972602705469,"name":"TRIESTE / Ronchi","source":"chart-name"},"LIPZ":{"x":1294.5,"y":1063.68017578125,"lat":45.49436476095328,"lon":12.337693487095654,"name":"VENEZIA / Tessera","source":"chart-name"},"LIPX":{"x":1023.9599914550781,"y":1090.97998046875,"lat":45.389026846219345,"lon":10.886010362807543,"name":"VERONA / Villafranca","source":"chart-name"},"LICC":{"x":1870.1399536132812,"y":3157.97998046875,"lat":37.46721538167119,"lon":15.049113900502709,"name":"CATANIA","source":"chart-name"},"LICA":{"x":2097.4200439453125,"y":2769.9599609375,"lat":38.905406617827076,"lon":16.21889106155303,"name":"LAMEZIA","source":"chart-name"},"LICT":{"x":1330.9800415039062,"y":3052.199951171875,"lat":37.91740016854443,"lon":12.488471943355094,"name":"TRAPANI","source":"chart-name"},"LICR":{"x":1986.5399780273438,"y":2994.47998046875,"lat":38.071196621174046,"lon":15.634556605525285,"name":"REGGIO","source":"chart-name"},"LICG":{"x":1221.239990234375,"y":3340.919921875,"lat":36.81831409967823,"lon":11.96884670711074,"name":"PANTELLERIA","source":"chart-name"},"LICD":{"x":1362.5999755859375,"y":3686.0999755859375,"lat":35.500120154265915,"lon":12.628116964297941,"name":"LAMPEDUSA","source":"chart-name"},"LICB":{"x":1778.8200073242188,"y":3284.5799560546875,"lat":36.997459321924076,"lon":14.597778699295084,"name":"COMISO","source":"chart-name"},"LIBC":{"x":2267.219970703125,"y":2737.5,"lat":38.991560078007716,"lon":17.05199729905051,"name":"CROTONE","source":"chart-name"},"LIBP":{"x":1653.5399780273438,"y":1862.219970703125,"lat":42.43000265938798,"lon":14.165808069213234,"name":"PESCARA","source":"chart-name"},"LIMP":{"x":911.4600219726562,"y":1239.780029296875,"lat":44.81665842572892,"lon":10.295562107721665,"name":"PARMA","source":"chart-name"},"LIRS":{"x":1050.5399780273438,"y":1782.239990234375,"lat":42.75630723558989,"lon":11.065076269047967,"name":"GROSSETO","source":"chart-name"},"LIPK":{"x":1242.6599731445312,"y":1407.1800537109375,"lat":44.194801,"lon":12.0701,"name":"FORLÌ","source":"chart+verified","runways":["12","30"]}};
+  function applyAirportOverrides(d){
+    if(!d||d.__v20AirportSymbols)return d;
+    d.__v20AirportSymbols=true;
+    for(const [code,o] of Object.entries(AP_OVERRIDES)){
+      let e=d.entities.find(x=>x.type==='airport'&&x.label===code);
+      if(!e){e={id:'apt-'+code,type:'airport',label:code};d.entities.push(e);}
+      Object.assign(e,o);
+      e.box=[o.x-18,o.y-18,o.x+18,o.y+18];
+    }
+    if(d.meta?.counts)d.meta.counts.chartAirports=d.entities.filter(x=>x.type==='airport').length;
+    try{populateAirportDatalist();renderMapOverlay();}catch(_){}
+    return d;
+  }
+  const oldEnsure=window.ensureMapData;
+  if(typeof oldEnsure==='function'){
+    window.ensureMapData=async function(){const d=await oldEnsure();return applyAirportOverrides(d)};
+    ensureMapData=window.ensureMapData;
+  }
+  if(window.mapData)applyAirportOverrides(window.mapData);
+})();
+</script>
+</body></html>
