@@ -1134,7 +1134,14 @@ renderMapInspector=function(e){
 (function(){
   const el=document.getElementById('offlineStatus');
   const VERSION='v25 EXACT PROCEDURE';
-  const CACHE='flightdeck-ipad-v23-procedure-overlay';
+  const CACHE_PREFIX='flightdeck-ipad-';
+  async function currentOfflineCache(){
+    const keys=(await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX));
+    if(!keys.length)return null;
+    // The active service worker deletes older FlightDeck caches on activation,
+    // so the remaining FlightDeck cache is the current one.
+    return keys[keys.length-1];
+  }
   const set=(msg,color)=>{if(el){el.textContent=msg+' · '+VERSION;el.style.color=color||'#b9ddf3'}};
   if(!('serviceWorker' in navigator)){set('⚠ Offline non supportato','#ffbf70');return;}
   let reg;
@@ -1142,9 +1149,10 @@ renderMapInspector=function(e){
     try {
       if(!reg)return;
       if(reg.installing || reg.waiting){set('Aggiornamento in corso…','#b9ddf3');return;}
-      if(!(await caches.keys()).includes(CACHE)){set('⚠ Cache non pronta · tocca per riprovare','#ffbf70');return;}
-      const cache=await caches.open(CACHE);
-      const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json'];
+      const cacheName=await currentOfflineCache();
+      if(!cacheName){set('⚠ Cache non pronta · tocca per riprovare','#ffbf70');return;}
+      const cache=await caches.open(cacheName);
+      const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json','./v25-route.js','./v24-airport.js','./v24-navlog.js'];
       const hits=await Promise.all(files.map(f=>cache.match(new URL(f,reg.scope).href)));
       const missing=files.filter((f,i)=>!hits[i]);
       if(missing.length){set('⚠ Mancano: '+missing.join(', '),'#ffbf70');return;}
