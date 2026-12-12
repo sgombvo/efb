@@ -1133,7 +1133,7 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v27 COMMON AIRWAY NODE';
+  const VERSION='v28 PROCEDURE FIXES';
   const CACHE_PREFIX='flightdeck-ipad-';
   async function currentOfflineCache(){
     const keys=(await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX));
@@ -1529,6 +1529,7 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 .v25-alt{fill:none;stroke:#55c9e8;stroke-width:4;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .v25-proc-main{fill:none;stroke:#df00d7;stroke-width:4.9;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .v25-proc-alt{fill:none;stroke:#55c9e8;stroke-width:4.1;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.v28-proc-fallback{opacity:.9}
 @media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
 <script src="./v25-route.js"></script>

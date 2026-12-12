@@ -262,32 +262,151 @@
   }
 
   async function buildProcedure(chart,ov){
-    var key=chart.id+"|"+ov.procName+"|"+ov.kind;if(procCache.has(key))return procCache.get(key);
+    var key=chart.id+"|"+ov.procName+"|"+ov.kind;
+    if(procCache.has(key))return procCache.get(key);
+
     try{
-      var pdf=await getPDF(chart.docId),pg=await pdf.getPage(chart.page),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent(),txt=lineText(tc,vp),op=await pg.getOperatorList(),graphics=collectGraphics(op,vp);
-      var alias=procedureAlias(txt.lines,ov.procName),row=findRoutingRow(txt.lines,ov.procName,alias,vp),sequence=routeSequence(row,alias,ov.procName,txt.items,vp);
-      if(!sequence.length){var empty={sequence:[],paths:[],points:[],transform:null};procCache.set(key,empty);return empty;}
-      var pageAnchors=new Map();sequence.forEach(function(label){var p=symbolPoint(label,txt.items,graphics,vp);if(p)pageAnchors.set(label,p);});
-      var pairs=[];
-      sequence.forEach(function(label){
-        var pp=pageAnchors.get(label);if(!pp)return;
-        var me=(mapData&&mapData.entities||[]).find(function(e){return e.label===label&&Number.isFinite(e.x)&&Number.isFinite(e.y);});
-        if(me)pairs.push({px:pp.x,py:pp.y,mx:me.x,my:me.y,label:label});
+      var pdf=await getPDF(chart.docId),
+          pg=await pdf.getPage(chart.page),
+          vp=pg.getViewport({scale:1}),
+          tc=await pg.getTextContent(),
+          txt=lineText(tc,vp),
+          op=await pg.getOperatorList(),
+          graphics=collectGraphics(op,vp);
+
+      var alias=procedureAlias(txt.lines,ov.procName),
+          row=findRoutingRow(txt.lines,ov.procName,alias,vp),
+          sequence=routeSequence(row,alias,ov.procName,txt.items,vp);
+
+      // Preserve the order already extracted for this selected procedure if the ROUTING row
+      // is not text-readable on this particular PDF.
+      if(!sequence.length)sequence=(ov.routeFixes||[]).map(compact).filter(Boolean);
+
+      var seenSeq=new Set();
+      sequence=sequence.map(compact).filter(function(x){
+        if(!x||seenSeq.has(x))return false;
+        seenSeq.add(x);return true;
       });
-      if(pairs.length<2){var nofit={sequence:sequence,paths:[],points:[],transform:null};procCache.set(key,nofit);return nofit;}
-      var t=fitRobust(pairs);if(!t){var nofit2={sequence:sequence,paths:[],points:[],transform:null};procCache.set(key,nofit2);return nofit2;}
-      var scale=Math.hypot(t.a,t.b);if(!Number.isFinite(scale)||scale<.05||scale>20){var bad={sequence:sequence,paths:[],points:[],transform:null};procCache.set(key,bad);return bad;}
-      var apt=airportEntity(ov.airportCode),airportPage=apt?inverseSim(t,{x:apt.x,y:apt.y}):null;
-      if(airportPage&&(airportPage.x<-vp.width*.25||airportPage.x>vp.width*1.25||airportPage.y<-vp.height*.25||airportPage.y>vp.height*1.25))airportPage=null;
-      var ordered=[];sequence.forEach(function(label){var p=pageAnchors.get(label);if(p)ordered.push({label:label,x:p.x,y:p.y});});
-      if(ov.kind==="SID"&&airportPage)ordered.unshift({label:ov.airportCode,x:airportPage.x,y:airportPage.y,airport:true});
-      if(ov.kind==="STAR"&&airportPage)ordered.push({label:ov.airportCode,x:airportPage.x,y:airportPage.y,airport:true});
-      var cands=routeCandidates(graphics,vp),selected=new Set();
-      for(var i=0;i<ordered.length-1;i++){chainBetween(ordered[i],ordered[i+1],cands).forEach(function(ix){selected.add(ix);});}
-      var paths=Array.from(selected).map(function(ix){return{d:svgPath(cands[ix].path,t),width:cands[ix].lineWidth};}).filter(function(x){return x.d.length>4;});
-      var points=[];pageAnchors.forEach(function(p,label){var mp=mapPoint(t,p),geo=inverseMapXY(mp.x,mp.y);points.push({label:label,x:mp.x,y:mp.y,lat:geo.lat,lon:geo.lon,estimated:true});});
-      var out={sequence:sequence,paths:paths,points:points,transform:t,row:row?row.text:"",alias:alias};procCache.set(key,out);return out;
-    }catch(e){console.warn("v25 procedure extraction",ov&&ov.procName,e);var fail={sequence:[],paths:[],points:[],transform:null};procCache.set(key,fail);return fail;}
+
+      if(!sequence.length){
+        var empty={sequence:[],paths:[],points:[],transform:null,fallbackD:""};
+        procCache.set(key,empty);
+        return empty;
+      }
+
+      // Positions on the procedure PDF for ONLY the selected SID/STAR fixes.
+      var pageAnchors=new Map();
+      sequence.forEach(function(label){
+        var known=(ov.points||[]).find(function(p){
+          return compact(p&&p.label)===label&&Number.isFinite(p.px)&&Number.isFinite(p.py);
+        });
+        if(known){
+          pageAnchors.set(label,{x:known.px,y:known.py,label:label,fromPlate:true});
+          return;
+        }
+        var p=symbolPoint(label,txt.items,graphics,vp);
+        if(p)pageAnchors.set(label,p);
+      });
+
+      // IMPORTANT: use every trustworthy georeferenced anchor available on the plate only
+      // to solve scale/rotation/position. These anchors do NOT decide which procedure is drawn.
+      var transformPairs=[];
+      (ov.points||[]).forEach(function(p){
+        if(!p||!Number.isFinite(p.px)||!Number.isFinite(p.py)||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+        transformPairs.push({px:p.px,py:p.py,mx:p.x,my:p.y,label:compact(p.label)});
+      });
+
+      // Supplement with selected procedure fixes that are also known ENR nodes.
+      sequence.forEach(function(label){
+        var pp=pageAnchors.get(label);
+        if(!pp)return;
+        var me=mapGraph&&mapGraph.points?mapGraph.points.get(label):null;
+        if(!me||!Number.isFinite(me.x)||!Number.isFinite(me.y))return;
+        if(!transformPairs.some(function(a){return a.label===label;})){
+          transformPairs.push({px:pp.x,py:pp.y,mx:me.x,my:me.y,label:label});
+        }
+      });
+
+      var t=fitRobust(transformPairs);
+      if(!t&&transformPairs.length>=2)t=v19SolveSimilarity(transformPairs.slice(0,2));
+
+      var scale=t?Math.hypot(t.a,t.b):NaN;
+      if(t&&(!Number.isFinite(scale)||scale<.05||scale>20))t=null;
+
+      var points=[];
+      sequence.forEach(function(label){
+        var mp=null,pp=pageAnchors.get(label);
+
+        // ENR coordinate wins at common airway nodes.
+        var me=mapGraph&&mapGraph.points?mapGraph.points.get(label):null;
+        if(me&&Number.isFinite(me.x)&&Number.isFinite(me.y)){
+          mp={x:me.x,y:me.y};
+        }else if(t&&pp){
+          mp=mapPoint(t,pp);
+        }else{
+          // Fallback to the already georeferenced point produced by v19.
+          var old=(ov.points||[]).find(function(p){return compact(p&&p.label)===label&&Number.isFinite(p.x)&&Number.isFinite(p.y);});
+          if(old)mp={x:old.x,y:old.y};
+        }
+
+        if(!mp)return;
+        var geo=inverseMapXY(mp.x,mp.y);
+        points.push({
+          label:label,x:mp.x,y:mp.y,lat:geo.lat,lon:geo.lon,
+          estimated:!(me&&Number.isFinite(me.x)&&Number.isFinite(me.y))
+        });
+      });
+
+      // Extract vector strokes only between consecutive fixes of THIS selected procedure.
+      var paths=[];
+      if(t&&pageAnchors.size>=2){
+        var ordered=[];
+        sequence.forEach(function(label){
+          var p=pageAnchors.get(label);
+          if(p)ordered.push({label:label,x:p.x,y:p.y});
+        });
+
+        var apt=airportEntity(ov.airportCode),
+            airportPage=apt?inverseSim(t,{x:apt.x,y:apt.y}):null;
+        if(airportPage&&(airportPage.x<-vp.width*.25||airportPage.x>vp.width*1.25||airportPage.y<-vp.height*.25||airportPage.y>vp.height*1.25))airportPage=null;
+
+        if(ov.kind==="SID"&&airportPage)ordered.unshift({label:ov.airportCode,x:airportPage.x,y:airportPage.y,airport:true});
+        if(ov.kind==="STAR"&&airportPage)ordered.push({label:ov.airportCode,x:airportPage.x,y:airportPage.y,airport:true});
+
+        var cands=routeCandidates(graphics,vp),selected=new Set();
+        for(var i=0;i<ordered.length-1;i++){
+          chainBetween(ordered[i],ordered[i+1],cands).forEach(function(ix){selected.add(ix);});
+        }
+        paths=Array.from(selected).map(function(ix){
+          return{d:svgPath(cands[ix].path,t),width:cands[ix].lineWidth};
+        }).filter(function(x){return x.d.length>4;});
+      }
+
+      // Guaranteed visual fallback: only the selected SID/STAR fix sequence.
+      var fallbackNodes=points.filter(function(p){return Number.isFinite(p.x)&&Number.isFinite(p.y);});
+      var fallbackD="";
+      if(fallbackNodes.length>=2){
+        fallbackD="M "+fallbackNodes[0].x+" "+fallbackNodes[0].y;
+        for(var f=1;f<fallbackNodes.length;f++)fallbackD+=" L "+fallbackNodes[f].x+" "+fallbackNodes[f].y;
+      }
+
+      var out={
+        sequence:sequence,
+        paths:paths,
+        points:points,
+        transform:t,
+        fallbackD:fallbackD,
+        row:row?row.text:"",
+        alias:alias
+      };
+      procCache.set(key,out);
+      return out;
+    }catch(e){
+      console.warn("v28 procedure extraction",ov&&ov.procName,e);
+      var fail={sequence:[],paths:[],points:[],transform:null,fallbackD:""};
+      procCache.set(key,fail);
+      return fail;
+    }
   }
 
   async function refreshExact(){
@@ -353,8 +472,62 @@
     if(!best)return null;var nodes=[best.node],edges=[],key=best.key;while(!(key.startsWith(start+"|")&&nodes[0]===start)){var pr=prev.get(key);if(!pr)break;edges.unshift(pr.edge);nodes.unshift(pr.node);key=pr.from;}return nodes[0]===start?{nodes:nodes,edges:edges}:null;
   }
   function routeNode(label,edge){var n=routeRef(label,"point");if(!n)return null;n.routeRole="enroute";if(edge){n.via=edge.airway||"";n.minFL=edge.minFL||null;}return n;}
+  function procRouteNode(procName,kind,airport,label){
+    label=compact(label);
+    var ov=overlay(procName,kind,airport),data=ov&&ov.v25?ov.v25:null,p=null;
+
+    if(data&&data.points)p=data.points.find(function(x){return compact(x&&x.label)===label;});
+    if(!p&&ov&&ov.points)p=ov.points.find(function(x){return compact(x&&x.label)===label;});
+
+    var enr=mapGraph&&mapGraph.points?mapGraph.points.get(label):null;
+    if(enr&&Number.isFinite(enr.x)&&Number.isFinite(enr.y)){
+      var n=routeRef(label,"point")||{label:label,type:"point",x:enr.x,y:enr.y};
+      n.procName=procName;n.terminalPhase=kind;n.via=procName;n.routeRole=kind.toLowerCase()+"-fix";
+      return n;
+    }
+
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
+    return {
+      label:label,type:"proc-point",
+      lat:p.lat,lon:p.lon,x:p.x,y:p.y,
+      name:kind+" "+procName,procName:procName,
+      terminalPhase:kind,via:procName,
+      routeRole:kind.toLowerCase()+"-fix",
+      estimated:!!p.estimated
+    };
+  }
+
+  function procedureLegNodes(procName,kind,airport,joinLabel){
+    if(!procName)return[];
+    var ov=overlay(procName,kind,airport),data=ov&&ov.v25?ov.v25:null;
+    var seq=(data&&data.sequence&&data.sequence.length?data.sequence:(ov&&ov.routeFixes||[])).map(compact).filter(Boolean);
+    var seen=new Set();seq=seq.filter(function(x){if(seen.has(x))return false;seen.add(x);return true;});
+    if(!seq.length)return[];
+
+    var join=compact(joinLabel),idx=seq.indexOf(join),use=[];
+    if(kind==="SID"){
+      use=idx>=0?seq.slice(0,idx+1):seq.slice();
+    }else{
+      use=idx>=0?seq.slice(idx):seq.slice();
+    }
+    return use.map(function(label){return procRouteNode(procName,kind,airport,label);}).filter(Boolean);
+  }
+
+  function pushUniqueRoute(out,node){
+    if(!node)return;
+    var prev=out[out.length-1];
+    if(prev&&prev.label===node.label){
+      // Prefer procedure metadata at the SID/STAR boundary.
+      if(node.terminalPhase)out[out.length-1]=node;
+      return;
+    }
+    out.push(node);
+  }
+
   buildRouteFromGraph=function(depCode,destCode,startProc,endProc){
-    var dep=airportEntity(depCode),dest=airportEntity(destCode);if(!dep||!dest)return{error:(!dep?depCode:destCode)+" non è disponibile come aeroporto sulla carta ENR"};
+    var dep=airportEntity(depCode),dest=airportEntity(destCode);
+    if(!dep||!dest)return{error:(!dep?depCode:destCode)+" non è disponibile come aeroporto sulla carta ENR"};
+
     var sidTransition=startProc?transitionFor(startProc,"SID",depCode):null;
     var starTransition=endProc?transitionFor(endProc,"STAR",destCode):null;
     var sf=sidTransition?sidTransition.label:nearestGraphToAirport(dep,60);
@@ -366,9 +539,37 @@
 
     var er=shortest(sf,ef);
     if(!er)return{error:"Nessuna connessione ATS ricostruibile tra "+sf+" e "+ef};
-    var route=[],d=routeRef(depCode,"airport");if(d){d.routeRole="departure-airport";route.push(d);}
-    for(var i=0;i<er.nodes.length;i++){var n=routeNode(er.nodes[i],i>0?er.edges[i-1]:null);if(n)route.push(n);}
-    var a=routeRef(destCode,"airport");if(a){a.routeRole="destination-airport";route.push(a);}return{route:route};
+
+    var route=[];
+    var depNode=routeRef(depCode,"airport");
+    if(depNode){depNode.routeRole="departure-airport";pushUniqueRoute(route,depNode);}
+
+    // SID fixes in published order, through the last common airway node.
+    procedureLegNodes(startProc,"SID",depCode,sf).forEach(function(n){pushUniqueRoute(route,n);});
+
+    // ENR path. Skip boundary nodes already supplied by SID/STAR.
+    for(var i=0;i<er.nodes.length;i++){
+      var lab=er.nodes[i];
+      if(route.length&&route[route.length-1].label===lab)continue;
+      if(endProc&&lab===ef&&i===er.nodes.length-1)continue;
+      pushUniqueRoute(route,routeNode(lab,i>0?er.edges[i-1]:null));
+    }
+
+    // STAR fixes from the first common airway node to the terminal end.
+    procedureLegNodes(endProc,"STAR",destCode,ef).forEach(function(n){pushUniqueRoute(route,n);});
+
+    var destNode=routeRef(destCode,"airport");
+    if(destNode){destNode.routeRole="destination-airport";pushUniqueRoute(route,destNode);}
+
+    return{
+      route:route,
+      meta:{
+        sidJoin:sf,
+        starJoin:ef,
+        sidFixes:procedureLegNodes(startProc,"SID",depCode,sf).map(function(n){return n.label;}),
+        starFixes:procedureLegNodes(endProc,"STAR",destCode,ef).map(function(n){return n.label;})
+      }
+    };
   };
   function add(svg,tag,attrs,cls){var el=document.createElementNS("http://www.w3.org/2000/svg",tag);if(cls)el.setAttribute("class",cls);Object.keys(attrs||{}).forEach(function(k){el.setAttribute(k,attrs[k]);});svg.appendChild(el);return el;}
   function linePath(route){var nodes=(route||[]).filter(function(n){return n&&n.type!=="airport"&&Number.isFinite(n.x)&&Number.isFinite(n.y);});if(nodes.length<2)return"";var d="M "+nodes[0].x+" "+nodes[0].y;for(var i=1;i<nodes.length;i++)d+=" L "+nodes[i].x+" "+nodes[i].y;return d;}
@@ -376,14 +577,23 @@
   function drawProcedures(svg){
     var main=new Set([mapPlan.sid,mapPlan.star].filter(Boolean));
     var alt=new Set([mapPlan.altSid,mapPlan.altStar].filter(Boolean));
+
     (v19ProcOverlays||[]).forEach(function(ov){
       var isMain=main.has(ov.procName),isAlt=alt.has(ov.procName);
       if(!isMain&&!isAlt)return;
-      var v=ov.v25;if(!v||!v.paths||!v.paths.length)return;
+
+      var v=ov.v25;
+      if(!v)return;
       var cls=isAlt&&!isMain?"v25-proc-alt":"v25-proc-main";
-      v.paths.forEach(function(p){add(svg,"path",{d:p.d},cls);});
+
+      if(v.paths&&v.paths.length){
+        v.paths.forEach(function(p){add(svg,"path",{d:p.d},cls);});
+      }else if(v.fallbackD){
+        add(svg,"path",{d:v.fallbackD},cls+" v28-proc-fallback");
+      }
     });
   }
+
   var oldRender=renderMapOverlay;
   renderMapOverlay=function(){
     oldRender();var svg=document.getElementById("mapOverlay");if(!svg)return;
@@ -395,11 +605,11 @@
   mapSuggestRoute=async function(){
     syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dep||!mapPlan.dest)return toast("Inserisci DEP e DEST nei campi sopra");
     await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dep,mapPlan.dest,mapPlan.sid,mapPlan.star);if(res.error)return toast(res.error);
-    mapRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();mapCenterRoute("main");toast("Route v27 · SID ultimo nodo aerovia → STAR primo nodo aerovia");return true;
+    mapRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();mapCenterRoute("main");toast("Route v28 · SID/STAR visibili + fix procedure nel NAVLOG");return true;
   };
   mapSuggestAlternate=async function(quiet){
     syncMapPlanFromUI();await ensureMapData();if(!mapPlan.dest||!mapPlan.altn){if(!quiet)toast("Inserisci DEST e ALTN");return false;}
     await v19RefreshProcedureOverlays();var res=buildRouteFromGraph(mapPlan.dest,mapPlan.altn,mapPlan.altSid,mapPlan.altStar);if(res.error){if(!quiet)toast(res.error);return false;}
-    mapAltRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();if(!quiet){mapCenterRoute("alt");toast("ALTN v27 · nodi comuni procedura/aerovia");}return true;
+    mapAltRoute=res.route;saveMapState();renderMapRoute();renderMapOverlay();if(!quiet){mapCenterRoute("alt");toast("ALTN v28 · fix SID/STAR inclusi nel NAVLOG");}return true;
   };
 })();
