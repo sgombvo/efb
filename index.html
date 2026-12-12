@@ -195,17 +195,18 @@ input,select{background:#1c1f23;border-color:#474d53;color:#f6f3ef}.panel,.navlo
      </div>
      <div class="field" style="margin-top:7px"><label>STAR · ALTN</label><select id="mapAltStar" onchange="mapProcedureChanged()"><option value="">— STAR alternato —</option></select></div>
      <div id="mapProcNote" class="proc-note"></div>
+<div class="field" style="margin-top:8px"><label>FL crociera</label><input id="routeCruiseFL" type="number" min="0" max="600" step="10" inputmode="numeric" placeholder="FL"></div><div class="map-actions" style="margin-top:7px"><label class="v30-import">Import NAVDATA<input type="file" id="routingDataFile" accept=".json,application/json" hidden></label></div><div id="routingDataStatus" class="small muted" style="margin:6px 0">NAVDATA non caricato</div>
      <div class="small muted route-label">MAIN ROUTE</div><div class="map-route-strip" id="mapRouteStrip"></div>
      <div class="small muted route-label">ALTERNATE · DEST → ALTN</div><div class="map-route-strip" id="mapAltRouteStrip"></div>
      <div class="map-actions route-actions"><button onclick="mapSuggestRoute()">Suggerisci MAIN</button><button onclick="mapSuggestAlternate()">Suggerisci ALTN</button><button onclick="mapClearRoute('all')">Pulisci</button><button class="primary" onclick="sendToNavlog()">Send to NAVLOG</button></div>
-     <div class="source-warning">Route suggerite dalla rete leggibile sulla carta. Verificare sempre AIP/RAD, disponibilità ATS, ATC e NOTAM correnti.</div>
+     <div class="source-warning">Routing su segmenti e procedure codificati. Pianificazione/simulazione: non validato IFPS. Verificare AIRAC, AIP, RAD, disponibilità ATS e NOTAM correnti.</div>
     </div>
     <div class="map-group" id="mapInspector"><div class="map-empty">Tocca un <b>waypoint</b>, un'<b>aerovia</b> o un <b>aeroporto</b>. Gli aeroporti hanno un marker interattivo dedicato.</div></div>
    </div>
   </aside>
   <div class="map-stage">
    <div class="map-toolbar"><button class="icon-btn" onclick="mapZoomBy(-.5)" aria-label="Zoom out">−</button><span class="map-zoom" id="mapZoomLabel">100%</span><button class="icon-btn" onclick="mapZoomBy(.5)" aria-label="Zoom in">＋</button><button onclick="mapFit()">Adatta</button><button onclick="mapCenterRoute('all')">Centra rotte</button><span class="grow"></span><span class="map-airac" id="mapStatus">Caricamento dati carta…</span></div>
-   <div class="map-viewport" id="mapViewport"><div class="map-sheet" id="mapSheet"><img id="mapImage" src="./enroute-map.jpg" alt="AIP Italia ENR 6.1-1 Enroute Chart ICAO" draggable="false"><canvas id="mapPdfCanvas" class="map-pdf-canvas" aria-hidden="true"></canvas><svg id="mapOverlay" class="map-overlay" viewBox="0 0 2835 4008" preserveAspectRatio="none" aria-label="Layer interattivo della carta"></svg><div class="map-legend">Arancione = MAIN · tratteggio = ALTN · marker = aeroporti</div></div></div>
+   <div class="map-viewport" id="mapViewport"><div class="map-sheet" id="mapSheet"><img id="mapImage" src="./enroute-map.jpg" alt="AIP Italia ENR 6.1-1 Enroute Chart ICAO" draggable="false"><canvas id="mapPdfCanvas" class="map-pdf-canvas" aria-hidden="true"></canvas><svg id="mapOverlay" class="map-overlay" viewBox="0 0 2835 4008" preserveAspectRatio="none" aria-label="Layer interattivo della carta"></svg><div class="map-legend">Magenta = MAIN · azzurro tratteggiato = ALTN · marker = aeroporti</div></div></div>
   </div>
  </div>
 </section>
@@ -1133,7 +1134,7 @@ renderMapInspector=function(e){
 </script><script>
 (function(){
   const el=document.getElementById('offlineStatus');
-  const VERSION='v29 PLATE PROCEDURES';
+  const VERSION='v30 STRUCTURED ROUTING';
   const CACHE_PREFIX='flightdeck-ipad-';
   async function currentOfflineCache(){
     const keys=(await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX));
@@ -1152,7 +1153,7 @@ renderMapInspector=function(e){
       const cacheName=await currentOfflineCache();
       if(!cacheName){set('⚠ Cache non pronta · tocca per riprovare','#ffbf70');return;}
       const cache=await caches.open(cacheName);
-      const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json','./v25-route.js','./v24-airport.js','./v24-navlog.js'];
+      const files=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./pdf.min.js','./pdf.worker.min.js','./enroute-map.jpg','./enroute-map.pdf','./enroute-hotspots.json','./routing-engine.js','./v30-routing.js','./v24-airport.js','./v24-navlog.js'];
       const hits=await Promise.all(files.map(f=>cache.match(new URL(f,reg.scope).href)));
       const missing=files.filter((f,i)=>!hits[i]);
       if(missing.length){set('⚠ Mancano: '+missing.join(', '),'#ffbf70');return;}
@@ -1502,7 +1503,11 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 
 
 <!-- V24 EXTERNAL START -->
-<style id="v25-style">
+<style id="v30-style">
+.v30-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.v30-alt{fill:none;stroke:#55c9e8;stroke-width:4.1;stroke-dasharray:13 8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.v30-import{cursor:pointer;display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #e6a174;border-radius:8px;color:#ffc29b;font-weight:700;font-size:12px}
+
 .proc-plate-layer{opacity:.34!important;filter:none!important;mix-blend-mode:multiply!important}
 .v24-main-casing{fill:none;stroke:#141217;stroke-width:8;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.88}
 .v24-main{fill:none;stroke:#df00d7;stroke-width:4.7;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
@@ -1539,7 +1544,8 @@ input:focus,select:focus,textarea:focus{outline-color:#e6a174!important}
 .v29-fix-label-main{fill:#ffc2f5}.v29-fix-label-alt{fill:#bdefff}
 @media(max-width:650px){.v23-freq-list{grid-template-columns:1fr}}
 </style>
-<script src="./v25-route.js"></script>
+<script src="./routing-engine.js"></script>
+<script src="./v30-routing.js"></script>
 <script src="./v24-airport.js"></script>
 <script src="./v24-navlog.js"></script>
 <!-- V24 EXTERNAL END -->
